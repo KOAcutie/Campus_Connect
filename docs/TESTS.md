@@ -55,6 +55,19 @@ On 18 December 2026, the production Next.js build and Android debug build passed
 | Android transfer | The first attempt returned SIP 603 before answer. On retry, Android 2002 answered simulated caller 1002 and transferred to Windows 2001. Asterisk showed 1002 and 2001 in the same bridge with 2002 absent. Over seven seconds Asterisk received 361 G.711 μ-law packets from Windows and sent 308. The caller counted eight RTCP reports across the call. The test verified media flow with a generated tone. |
 | Cleanup | No active channels remained. The temporary agent API session was revoked and both test packages were removed. The regular app and its USB API mapping remained installed. |
 
+## Phase 4 · 19 December 2026
+
+The rehearsal used the regular CampusConnect Android app on extension 1001 and Windows Linphone on 2001. The APK on disk and the installed base APK had matching SHA-256 hashes. The launcher retained the original 09:39:46 relay deadline.
+
+| Check | Result |
+| --- | --- |
+| USB API recovery | With the PBX idle, removal of the project's TCP 3000 mapping was confirmed. The launcher restored it within 16.6 seconds. The API health check returned 1. |
+| Physical reconnect | At 09:02:36 the panel reported the phone absent. It detected the phone and API tunnel at 09:03:03, tethering and relay at 09:03:21 and the phone-only rule at 09:03:36. After manual student sign-in both SIP contacts became available. This test included user action. |
+| 1001 called 2001 | Asterisk recorded 34 answered seconds. The tester heard clear speech both ways. During the live sample each leg gained 268 received and 268 sent RTP packets. A later snapshot showed 341 received and 365 sent on 1001, with the reciprocal counts on 2001. Both legs showed G.711 μ-law and zero reported loss in that snapshot. |
+| 2001 called 1001 | The first call went unanswered. On retry, both channels were Up and Asterisk recorded four answered seconds using μ-law. The call ended before the monitor could measure a five-second interval. No reverse-call packet delta is claimed. |
+| Hang-up | Asterisk reported zero active calls and channels. The launcher reported ready for another test. |
+| Monitor and network tests | Five checks passed under `node --test lab/demo.test.mjs lab/network.test.mjs`. These include mismatched bridges, agent departure, bidirectional counter growth, USB subnet selection and tunnel mappings. |
+
 ## How to repeat the checks
 
 1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.
@@ -66,6 +79,6 @@ On 18 December 2026, the production Next.js build and Android debug build passed
 ## Remaining acceptance checks
 
 - Repeat the transfer with a human caller and confirm intelligible speech in both directions after the transfer.
-- Check launcher recovery after a Windows reboot and physical USB reconnection.
+- Check launcher recovery after an actual Windows reboot. Service restart and physical USB recovery have been tested separately.
 - Separately test notification interaction without unlocking on the actual device if that behavior is required. An alert posted while locked does not demonstrate answering without unlocking.
 - Demonstrate a real conversation live for grading. Keep screenshots of the desk, call screen, packet statistics and completed history entry free of passwords, personal chats and unrelated notifications.

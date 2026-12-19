@@ -76,6 +76,8 @@ For later runs restore the three environment variables and use npm.cmd start. A 
 
 ## 5. Install Android
 
+The local submission archive includes the tested ARM64 debug build. From the extracted CampusConnect folder, run `adb -d install -r apk/CampusConnect-debug.apk` with the authorized phone connected. If you use this file, skip the build and install commands below. A fresh build may have a different signing key. Use a separate test phone if an existing installation has a different signature and contains data you need.
+
 Set JAVA_HOME to JDK 17 and configure the SDK through ANDROID_HOME or android/local.properties. From another window run the following. The first Gradle build needs access to dependency repositories.
 
 ```powershell

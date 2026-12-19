@@ -46,7 +46,7 @@ a{color:#4934ae} @page{size:A4;margin:15mm}
 <li><strong>Reverse direction.</strong> Enable background calls in Profile, press Home and lock the phone. Call 1001 from Windows if that is the displayed student extension. Expand the alert, answer and unlock if requested. Exchange speech, then end from Windows.</li>
 <li><strong>Close the support loop.</strong> Show the History entry and submit a ticket for follow-up. Explain that 6000 calls the queue and 6001 echoes audio for diagnostics.</li>
 </ol>
-<aside><strong>During the call</strong><br><code>wsl -d CampusConnect -- asterisk -rx "pjsip show channelstats"</code><br>After hang-up, use <code>core show channels count</code> in the same command to check the call has cleared.</aside>
+<aside><strong>Live packet counts for 1001 and 2001</strong><br>From the project folder, run <code>node lab/demo.mjs</code> before dialing. Let both people speak for at least 15 seconds. The monitor shows how many RTP packets Asterisk received and sent on each leg over the sample. For raw statistics, use <code>wsl -d CampusConnect -- asterisk -rx "pjsip show channelstats"</code>. After hang-up, substitute <code>core show channels count</code> to check that the call cleared.</aside>
 <footer><span>Keep credentials and personal notifications off the projector.</span><a href="TESTS.md">Test evidence</a></footer>
 </section>
 <section>
@@ -77,5 +77,24 @@ a{color:#4934ae} @page{size:A4;margin:15mm}
 </div>
 <aside>The phone rang after ten minutes of locked USB standby. During the answered call, Asterisk reported 389 packets in each direction with zero loss in the sample. The incoming alert cleared after hang-up.</aside>
 <footer><span>These screenshots accompany the live two-device demonstration.</span><a href="TESTS.md">Verification log</a></footer>
+</section>
+<section>
+<header><span>CAMPUSCONNECT</span><span>05 / TEST RESULTS</span></header>
+<h2>What the call tests established</h2>
+<p class="lead">A student called IT from Android and heard clear speech in both directions. Windows also reached Android on the return call.</p>
+<table>
+<thead><tr><th>Test</th><th>Observation</th><th>What it shows</th></tr></thead>
+<tbody>
+<tr><td>1001 to 2001</td><td>The call lasted 34 answered seconds. Each side gained 268 packets in each direction during the sample.</td><td>Both endpoints exchanged G.711 μ-law audio. The tester confirmed clear speech.</td></tr>
+<tr><td>2001 to 1001</td><td>Android answered the retry for four seconds. The first call went unanswered.</td><td>Android received and answered a call. It ended before the five-second sample finished.</td></tr>
+<tr><td>Transfer from Android</td><td>On the second attempt, 2002 left and simulated caller 1002 shared a bridge with Windows 2001.</td><td>Asterisk kept the caller connected to the new agent.</td></tr>
+<tr><td>Audio after transfer</td><td>In seven seconds Asterisk received 361 packets from Windows and sent 308 to it. The caller counted eight RTCP reports across the call.</td><td>Media flowed both ways. The generated tone test did not establish speech clarity between two people.</td></tr>
+</tbody></table>
+<h3>How to explain the counters</h3>
+<p>Asterisk receives a packet when an endpoint sends it audio. Asterisk sends a packet when it forwards audio to that endpoint. The streams run independently. Subtracting the two totals does not measure packet loss.</p>
+<h3>How to demonstrate a transfer</h3>
+<p>With three independently registered endpoints, run <code>node lab/demo.mjs --transfer</code>. Call Android agent 2002 from student 1002. Transfer to 2001 and answer on Windows. After 2002 leaves, have the remaining participants repeat each other’s phrases and hang up.</p>
+<aside>For the required two-device demonstration, call 2001 from 1001 and then reverse direction. Show the live controls and have each participant confirm what they heard.</aside>
+<footer><span>Local tests · 19 December 2026</span><a href="TESTS.md">Test records</a></footer>
 </section>
 </main></body></html>

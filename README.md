@@ -6,6 +6,8 @@ On the configured PC, enable USB tethering and double-click **Start CampusConnec
 
 [Installation and user guide](docs/SETUP.md) · [Printable demonstration guide](docs/demo.html) · [Test evidence](docs/TESTS.md) · [Project notes](PROJECT_PLAN.md)
 
+For the final demonstration, open [the examiner's guide](docs/demo.html) in a browser and use the [rehearsal checklist](docs/REHEARSAL.md). Run `node lab/demo.mjs` from the project root to display live RTP packet growth for extensions 1001 and 2001.
+
 ![CampusConnect architecture](docs/architecture.svg)
 
 ## Where to look in the source
