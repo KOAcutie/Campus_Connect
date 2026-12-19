@@ -53,8 +53,8 @@ export async function createUser(input: unknown, first = false, self = false) {
     : account.parse(input);
   const salt = randomBytes(16).toString("hex");
   const hash = (await derive(password, salt)).toString("hex");
-  const db = database();
-  const row = db
+  const db = await database();
+  const row = await db
     .prepare(
       `INSERT INTO users(name,email,password,extension,role)
  SELECT ?,?,?,coalesce(?, (
@@ -84,62 +84,105 @@ export async function createUser(input: unknown, first = false, self = false) {
 }
 export async function login(input: unknown) {
   const { email, password } = credentials.parse(input);
-  const db = database();
-  const row = db
+  const db = await database();
+  const row = await db
     .prepare("SELECT " + fields + ",password FROM users WHERE email=?")
     .get(email);
   const [salt, hash] = String(row?.password ?? "dummy:").split(":");
   const key = await derive(password, salt);
-  if (!row || !timingSafeEqual(key, Buffer.from(hash, "hex")) ||
-      !db.prepare("SELECT 1 FROM users WHERE id=? AND password=? AND email=?").get(row.id,row.password,email))
+  if (
+    !row ||
+    !timingSafeEqual(key, Buffer.from(hash, "hex")) ||
+    !(await db
+      .prepare("SELECT 1 FROM users WHERE id=? AND password=? AND email=?")
+      .get(row.id, row.password, email))
+  )
     throw new ApiError(401, "Invalid credentials");
   const { password: ignored, ...user } = row;
   return issueSession(user);
 }
 
-export async function editAccount(user:User,session:string,input:unknown,passwordChange:boolean) {
-  const data = passwordChange
-    ? z.strictObject({currentPassword:credentials.shape.password,newPassword:credentials.shape.password}).parse(input)
-    : z.strictObject({name:account.shape.name,email:credentials.shape.email,currentPassword:credentials.shape.password}).parse(input);
-  const db=database();
-  const prior=String(db.prepare("SELECT password FROM users WHERE id=?").get(user.id)?.password);
-  const [salt,hash]=prior.split(":");
-  const check=await derive(data.currentPassword,salt);
-  if (!timingSafeEqual(check,Buffer.from(hash,"hex")))
-    throw new ApiError(403,"Current password is incorrect.");
-  let replacement=prior;
-  if ("newPassword" in data) {
-    if(data.currentPassword===data.newPassword)throw new ApiError(400,"Choose a different password.");
-    const fresh=randomBytes(16).toString("hex");
-    replacement=fresh+":"+(await derive(data.newPassword,fresh)).toString("hex");
-  }
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    if(!db.prepare("SELECT 1 FROM sessions WHERE digest=? AND userId=? AND expires>?").get(session,user.id,Date.now()))
-      throw new ApiError(401,"Sign in again.");
-    const updated="newPassword" in data
-      ? db.prepare("UPDATE users SET password=? WHERE id=? AND password=? RETURNING "+fields).get(replacement,user.id,prior)
-      : db.prepare("UPDATE OR IGNORE users SET name=?,email=? WHERE id=? AND password=? RETURNING "+fields).get(data.name,data.email,user.id,prior);
-    if(!updated)throw new ApiError(409,"Email already in use or account changed. Check your details.");
-    if(passwordChange)db.prepare("DELETE FROM sessions WHERE userId=? AND digest<>?").run(user.id,session);
-    db.exec("COMMIT");
-    return updated;
-  } catch(error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-export function issueSession(
-  user: Record<string, import("node:sqlite").SQLOutputValue>,
+export async function editAccount(
+  user: User,
+  session: string,
+  input: unknown,
+  passwordChange: boolean,
 ) {
-  const db = database();
+  const data = passwordChange
+    ? z
+        .strictObject({
+          currentPassword: credentials.shape.password,
+          newPassword: credentials.shape.password,
+        })
+        .parse(input)
+    : z
+        .strictObject({
+          name: account.shape.name,
+          email: credentials.shape.email,
+          currentPassword: credentials.shape.password,
+        })
+        .parse(input);
+  const db = await database();
+  const prior = String(
+    (await db.prepare("SELECT password FROM users WHERE id=?").get(user.id))
+      ?.password,
+  );
+  const [salt, hash] = prior.split(":");
+  const check = await derive(data.currentPassword, salt);
+  if (!timingSafeEqual(check, Buffer.from(hash, "hex")))
+    throw new ApiError(403, "Current password is incorrect.");
+  let replacement = prior;
+  if ("newPassword" in data) {
+    if (data.currentPassword === data.newPassword)
+      throw new ApiError(400, "Choose a different password.");
+    const fresh = randomBytes(16).toString("hex");
+    replacement =
+      fresh + ":" + (await derive(data.newPassword, fresh)).toString("hex");
+  }
+  return db.transaction(async (db) => {
+    if (
+      !(await db
+        .prepare(
+          "SELECT 1 FROM sessions WHERE digest=? AND userId=? AND expires>?",
+        )
+        .get(session, user.id, Date.now()))
+    )
+      throw new ApiError(401, "Sign in again.");
+    const updated =
+      "newPassword" in data
+        ? await db
+            .prepare(
+              "UPDATE users SET password=? WHERE id=? AND password=? RETURNING " +
+                fields,
+            )
+            .get(replacement, user.id, prior)
+        : await db
+            .prepare(
+              "UPDATE OR IGNORE users SET name=?,email=? WHERE id=? AND password=? RETURNING " +
+                fields,
+            )
+            .get(data.name, data.email, user.id, prior);
+    if (!updated)
+      throw new ApiError(
+        409,
+        "Email already in use or account changed. Check your details.",
+      );
+    if (passwordChange)
+      await db
+        .prepare("DELETE FROM sessions WHERE userId=? AND digest<>?")
+        .run(user.id, session);
+    return updated;
+  });
+}
+export async function issueSession(
+  user: Record<string, string | number | null>,
+) {
+  const db = await database();
   const token = randomBytes(32).toString("hex");
   const expires = Date.now() + 12 * 3600000;
-  db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
-  db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-    digest(token),
-    user.id,
-    expires,
-  );
+  await db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
+  await db
+    .prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .run(digest(token), user.id, expires);
   return { token, expires, user };
 }

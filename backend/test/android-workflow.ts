@@ -20,6 +20,7 @@ const mapping = adb("reverse", "--list")
 if (mapping && !mapping.endsWith(" tcp:3000"))
   throw Error("Unexpected mapping");
 const folder = mkdtempSync(join(tmpdir(), "campus-android-"));
+if(process.env.VERCEL || process.env.CAMPUS_STORAGE==="turso")throw Error("Local database required");
 process.env.CAMPUS_DB = join(folder, "test.sqlite");
 delete process.env.CAMPUS_VOICE_SERVER;
 delete process.env.CAMPUS_CDR_SYNC;

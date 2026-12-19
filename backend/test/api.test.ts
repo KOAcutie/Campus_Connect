@@ -11,6 +11,7 @@ import { closeDatabase, database } from "../src/db.ts";
 
 test("help desk workflows and access boundaries", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "campus-test-"));
+  if(process.env.VERCEL || process.env.CAMPUS_STORAGE==="turso")throw Error("Local database required");
   process.env.CAMPUS_DB = join(dir, "test.sqlite");
   delete process.env.CAMPUS_VOICE_SERVER;
   delete process.env.CAMPUS_USB_MANAGED;
@@ -18,7 +19,7 @@ test("help desk workflows and access boundaries", async (t) => {
   const pbx = (process.env.CAMPUS_PBX_TOKEN = randomBytes(32).toString("hex"));
   t.after(() => {
     closeDatabase();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
   async function api(
     path: string,
@@ -173,8 +174,8 @@ test("help desk workflows and access boundaries", async (t) => {
   await api("me", student.token, undefined, 401);
   const csv =
     '"1797578231.22","1001","2001","1797578231.439852","33","ANSWERED","ulaw"';
-  assert.equal(importCalls(csv), 1);
-  assert.equal(importCalls(csv), 0);
+  assert.equal(await importCalls(csv), 1);
+  assert.equal(await importCalls(csv), 0);
   assert.equal((await api("calls", a.token)).length, 2);
   const spare=await add("student","1555");
   const sibling=await login("1555@example.org");
@@ -198,6 +199,6 @@ test("help desk workflows and access boundaries", async (t) => {
   await api("tickets",spare.token,{subject:"Sample",description:"Test"});
   const updates=await api("updates",spare.token);
   assert.ok(updates.messages>0 && updates.tickets>0);
-  database().exec("UPDATE sessions SET expires=0");
+  await (await database()).prepare("UPDATE sessions SET expires=0").run();
   await api("me", root, undefined, 401);
 });

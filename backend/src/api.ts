@@ -43,8 +43,9 @@ let active = 0;
 async function dispatch(req: Request) {
   const url = new URL(req.url);
   const route = req.method + " " + url.pathname.slice("/api/".length);
-  const db = database();
-  if (route === "GET health") return db.prepare("SELECT 1 AS ok").get();
+  const db = await database();
+  if (route === "GET health")
+    return db.prepare("SELECT 1 AS ok FROM (SELECT max(id) FROM users)").get();
   if (route === "POST login" || route === "POST register") {
     const data = await json(req);
     if (active >= 2) throw new ApiError(429, "Busy, retry later");
@@ -67,24 +68,40 @@ async function dispatch(req: Request) {
     return recordCall(await json(req));
   }
   const hash = digest(token);
-  const user = db
+  const user = (await db
     .prepare(
       "SELECT " +
         fields +
         " FROM users WHERE id=(SELECT userId FROM sessions WHERE digest=? AND expires>?)",
     )
-    .get(hash, Date.now()) as User | undefined;
+    .get(hash, Date.now())) as User | undefined;
   if (!user) throw new ApiError(401, "Invalid or expired session");
-  if(route==="PATCH me" || route==="PATCH me/password"){
-    if(active>=2)throw new ApiError(429,"Busy, retry later");
+  if (route === "PATCH me" || route === "PATCH me/password") {
+    if (active >= 2) throw new ApiError(429, "Busy, retry later");
     active++;
-    try { return await editAccount(user,hash,await json(req),route==="PATCH me/password"); }
-    finally {active--;}
+    try {
+      return await editAccount(
+        user,
+        hash,
+        await json(req),
+        route === "PATCH me/password",
+      );
+    } finally {
+      active--;
+    }
   }
-  if(route==="GET updates"){
-    const msg=db.prepare("SELECT coalesce(max(id),0) AS latest FROM messages WHERE recipientId=?").get(user.id);
-    const ticket=db.prepare("SELECT coalesce(max(updatedAt),0) AS latest FROM tickets WHERE studentId=? OR ?").get(user.id,Number(user.role!=="student"));
-    return {messages:msg?.latest,tickets:ticket?.latest};
+  if (route === "GET updates") {
+    const msg = await db
+      .prepare(
+        "SELECT coalesce(max(id),0) AS latest FROM messages WHERE recipientId=?",
+      )
+      .get(user.id);
+    const ticket = await db
+      .prepare(
+        "SELECT coalesce(max(updatedAt),0) AS latest FROM tickets WHERE studentId=? OR ?",
+      )
+      .get(user.id, Number(user.role !== "student"));
+    return { messages: msg?.latest, tickets: ticket?.latest };
   }
   if (route === "GET voice/route") return voiceRoute();
   if (route === "GET voice") return voice(user);
@@ -102,16 +119,16 @@ async function dispatch(req: Request) {
         return batch;
       await wait(350);
       if (
-        !db
+        !(await db
           .prepare("SELECT 1 FROM sessions WHERE digest=? AND expires>?")
-          .get(hash, Date.now())
+          .get(hash, Date.now()))
       )
         throw new ApiError(401, "Invalid or expired session");
     } while (true);
   }
   if (route === "GET calls" || route === "GET analytics") await syncHistory();
   if (route === "POST logout") {
-    db.prepare("DELETE FROM sessions WHERE digest=?").run(hash);
+    await db.prepare("DELETE FROM sessions WHERE digest=?").run(hash);
     return { ok: true };
   }
   return helpdesk(

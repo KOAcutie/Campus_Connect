@@ -4,8 +4,13 @@ import { ApiError, createUser, fields, type User } from "./accounts.ts";
 
 const id = z.number().int().positive();
 const text = (max: number) => z.string().trim().min(1).max(max);
-export function helpdesk(route: string, user: User, body: unknown, url: URL) {
-  const db = database();
+export async function helpdesk(
+  route: string,
+  user: User,
+  body: unknown,
+  url: URL,
+) {
+  const db = await database();
   const admin = user.role === "admin";
   const student = user.role === "student";
   function requireAccess(ok: boolean) {
@@ -63,7 +68,7 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
         .strictObject({ id, status: z.literal("open") })
         .safeParse(body);
       if (reopen.success) {
-        const ticket = db
+        const ticket = await db
           .prepare(
             `UPDATE tickets SET status='open',agentId=NULL,updatedAt=?
          WHERE id=? AND status='resolved' AND (studentId=? OR ?) RETURNING *`,
@@ -86,7 +91,7 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
       let result;
       if ("agentId" in data) {
         requireAccess(admin || user.id === data.agentId);
-        result = db
+        result = await db
           .prepare(
             `UPDATE tickets SET agentId=?,status='assigned',updatedAt=?
  WHERE id=? AND status!='resolved' AND (agentId IS NULL OR ?)
@@ -94,7 +99,7 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
           )
           .get(data.agentId, Date.now(), data.id, Number(admin), data.agentId);
       } else {
-        result = db
+        result = await db
           .prepare(
             `UPDATE tickets SET status='resolved',updatedAt=?
  WHERE id=? AND status='assigned' AND (agentId=? OR ?) RETURNING *`,
@@ -118,7 +123,7 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
       const { recipientId, body: message } = z
         .strictObject({ recipientId: id, body: text(2000) })
         .parse(body);
-      const peer = db
+      const peer = await db
         .prepare("SELECT role FROM users WHERE id=?")
         .get(recipientId);
       requireAccess(
@@ -159,17 +164,17 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
     case "GET analytics": {
       requireAccess(admin);
       return {
-        tickets: db
+        tickets: await db
           .prepare(
             "SELECT status,count(*) AS total FROM tickets GROUP BY status",
           )
           .all(),
-        calls: db
+        calls: await db
           .prepare(
             "SELECT outcome,count(*) AS total,sum(durationSec) AS seconds FROM calls GROUP BY outcome",
           )
           .all(),
-        agents: db
+        agents: await db
           .prepare(
             "SELECT count(*) AS total,coalesce(sum(available),0) AS available FROM users WHERE role='agent'",
           )
@@ -181,7 +186,7 @@ export function helpdesk(route: string, user: User, body: unknown, url: URL) {
   }
 }
 
-export function recordCall(input: unknown) {
+export async function recordCall(input: unknown) {
   const c = z
     .strictObject({
       pbxId: text(128),
@@ -193,7 +198,9 @@ export function recordCall(input: unknown) {
       codec: text(32).optional(),
     })
     .parse(input);
-  const result = database()
+  const result = await (
+    await database()
+  )
     .prepare(
       `INSERT INTO calls(pbxId,caller,callee,outcome,startedAt,durationSec,codec)
  VALUES(?,?,?,?,?,?,?) ON CONFLICT(pbxId) DO NOTHING`,
@@ -207,5 +214,5 @@ export function recordCall(input: unknown) {
       c.durationSec,
       c.codec ?? null,
     );
-  return { inserted: !!result.changes };
+  return { inserted: !!result.rowsAffected };
 }

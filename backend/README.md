@@ -1,6 +1,6 @@
 # CampusConnect API
 
-Next.js App Router, TypeScript and Node's built-in SQLite. Use Node 24.15+ and npm. Run commands in the backend folder. No Docker service is needed for this API.
+Next.js App Router and TypeScript with local SQLite or [hosted Turso storage on Vercel](VERCEL.md). Use Node 24.15+ and npm. Run commands in the backend folder. No Docker service is needed for this API.
 
 ## Local setup on Windows
 

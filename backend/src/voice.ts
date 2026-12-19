@@ -1,3 +1,4 @@
+import { hosted } from "./db.ts";
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isIPv4 } from "node:net";
@@ -6,16 +7,29 @@ import { ApiError, type User } from "./accounts.ts";
 import { recordCall } from "./helpdesk.ts";
 
 const execute = promisify(execFile);
-export function voiceRoute(){
+export function voiceRoute() {
+  if (hosted()) return { server: "", revision: "offline" };
   if (!process.env.CAMPUS_USB_MANAGED)
-    return {server:process.env.CAMPUS_VOICE_SERVER || "",revision:"manual"};
+    return {
+      server: process.env.CAMPUS_VOICE_SERVER || "",
+      revision: "manual",
+    };
   try {
-    const {ip,revision,until}=JSON.parse(readFileSync("data/usb-route.json","utf8"));
-    if(isIPv4(ip) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
-      && typeof revision==="string" && Number.isFinite(until) && until>Date.now())
-      return {server:ip+":15060",revision};
-  } catch { /* The supervisor removes this file while disconnected. */ }
-  return {server:"",revision:""};
+    const { ip, revision, until } = JSON.parse(
+      readFileSync("data/usb-route.json", "utf8"),
+    );
+    if (
+      isIPv4(ip) &&
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) &&
+      typeof revision === "string" &&
+      Number.isFinite(until) &&
+      until > Date.now()
+    )
+      return { server: ip + ":15060", revision };
+  } catch {
+    /* The supervisor removes this file while disconnected. */
+  }
+  return { server: "", revision: "" };
 }
 export function parseQueue(output: string) {
   const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
@@ -42,7 +56,9 @@ export function parseQueue(output: string) {
 let snapshot: Promise<ReturnType<typeof parseQueue>> | undefined;
 let validUntil = 0;
 export async function queueStatus() {
-  if (!process.env.CAMPUS_VOICE_SERVER && !process.env.CAMPUS_USB_MANAGED) return { offline: true };
+  if (hosted()) return { offline: true };
+  if (!process.env.CAMPUS_VOICE_SERVER && !process.env.CAMPUS_USB_MANAGED)
+    return { offline: true };
   if (!snapshot || Date.now() > validUntil) {
     validUntil = Date.now() + 2500;
     snapshot = wsl(
@@ -67,7 +83,7 @@ function wsl(user: string, ...args: string[]) {
 }
 
 export async function voice(user: User) {
-  const {server,revision} = voiceRoute();
+  const { server, revision } = voiceRoute();
   if (!server || !/^[129]\d{3}$/.test(user.extension))
     throw new ApiError(503, "Voice is unavailable");
   try {
@@ -91,7 +107,7 @@ const outcomes = new Map([
   ["CONGESTION", "failed"],
   ["FAILED", "failed"],
 ]);
-export function importCalls(csv: string) {
+export async function importCalls(csv: string) {
   let inserted = 0;
   for (const line of csv.split(/\r?\n/)) {
     const match =
@@ -104,15 +120,17 @@ export function importCalls(csv: string) {
     const outcome = outcomes.get(disposition);
     if (!outcome) continue;
     if (
-      recordCall({
-        pbxId,
-        caller,
-        callee,
-        startedAt: Math.floor(Number(start) * 1000),
-        durationSec: Number(duration),
-        outcome,
-        codec: codec || undefined,
-      }).inserted
+      (
+        await recordCall({
+          pbxId,
+          caller,
+          callee,
+          startedAt: Math.floor(Number(start) * 1000),
+          durationSec: Number(duration),
+          outcome,
+          codec: codec || undefined,
+        })
+      ).inserted
     )
       inserted++;
   }
@@ -121,10 +139,11 @@ export function importCalls(csv: string) {
 let sync: Promise<void> | undefined;
 let last = 0;
 export async function syncHistory() {
+  if (hosted()) return;
   if (process.env.CAMPUS_CDR_SYNC !== "1" || Date.now() - last < 1500) return;
   sync ??= wsl("asterisk", "cat", "/var/log/asterisk/cdr-custom/campus.csv")
-    .then(({ stdout }) => {
-      importCalls(stdout);
+    .then(async ({ stdout }) => {
+      await importCalls(stdout);
       last = Date.now();
     })
     .catch(() => {
