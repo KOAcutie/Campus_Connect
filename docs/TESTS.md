@@ -90,6 +90,14 @@ The online Android build installed as `edu.campus.connect.online` alongside the 
 
 A separate browser session signed in to the production admin dashboard. Tickets displayed the same subject and People displayed Demo Student. The administrator signed out after verification. The student and ticket remain available for the demonstration. No voice calls, Firebase notifications or message exchanges were tested during this check.
 
+### Live messaging and ticket management
+
+In a follow-up test, Demo Student (1002) sent a message to Campus Admin (9001) from the installed Android app. The administrator read it in the production web dashboard and replied. Both messages were visible on the phone and an independent API read returned exactly one copy of each.
+
+The administrator created Demo Support (2001) in the online directory. A separate login confirmed the agent role. The administrator assigned demo ticket #1 to Demo Support, then resolved it from the dashboard. The Android ticket view displayed the assignee and each new status. Demo Student reopened the ticket on Android. The administrator API confirmed the ticket returned to open with no assigned agent.
+
+The test left two demo messages and the agent account in the hosted database. The online agent account is separate from the local Linphone extension with the same number. This test covered foreground synchronization. It did not use Firebase or SIP.
+
 ## How to repeat the checks
 
 1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.
