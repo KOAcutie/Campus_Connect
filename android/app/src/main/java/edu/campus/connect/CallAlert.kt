@@ -53,14 +53,14 @@ class CallAlert(private val app:Context) {
         for(type in types.keys)manager.createNotificationChannel(NotificationChannel(type,
             type.replaceFirstChar{it.uppercase()},NotificationManager.IMPORTANCE_DEFAULT))
         if(manager.getNotificationChannel(channel)==null)
-        manager.createNotificationChannel(NotificationChannel(channel,"Incoming calls",
-            NotificationManager.IMPORTANCE_HIGH).apply {
-            description="Incoming CampusConnect voice calls"
-            lockscreenVisibility=Notification.VISIBILITY_PRIVATE
-            setSound(Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-        })
+            manager.createNotificationChannel(NotificationChannel(channel,"Incoming calls",
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                description="Incoming CampusConnect voice calls"
+                lockscreenVisibility=Notification.VISIBILITY_PRIVATE
+                setSound(Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            })
         clear(force=true)
         manager.createNotificationChannel(NotificationChannel("missed-calls","Missed calls",
             NotificationManager.IMPORTANCE_DEFAULT))
@@ -78,24 +78,24 @@ class CallAlert(private val app:Context) {
     fun show(extension:String){
         if(ticket!=null)return
         try {
-        if(!enabled())return
-        ticket=UUID.randomUUID().toString()
-        val builder=Notification.Builder(app,channel)
-            .setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setCategory(Notification.CATEGORY_CALL)
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setContentTitle("Incoming CampusConnect call")
-            .setContentText(if(extension.all{it.isDigit()})"Extension $extension" else "Unknown caller")
-            .setContentIntent(action(0))
-            .setTimeoutAfter(90000)
-            .setOngoing(true)
-        // The separate standby notification owns the foreground service slot.
-        // Android can reject CallStyle on this independent incoming alert.
-        builder.addAction(Notification.Action.Builder(null,"Decline",action(1)).build())
-        builder.addAction(Notification.Action.Builder(null,"Answer",action(2)).build())
-        val notice=builder.build()
-        notice.flags=notice.flags or Notification.FLAG_INSISTENT
-        manager.notify(notificationId,notice)
+            if(!enabled())return
+            ticket=UUID.randomUUID().toString()
+            val builder=Notification.Builder(app,channel)
+                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setCategory(Notification.CATEGORY_CALL)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setContentTitle("Incoming CampusConnect call")
+                .setContentText(if(extension.all{it.isDigit()})"Extension $extension" else "Unknown caller")
+                .setContentIntent(action(0))
+                .setTimeoutAfter(90000)
+                .setOngoing(true)
+            // The separate standby notification owns the foreground service slot.
+            // Android can reject CallStyle on this independent incoming alert.
+            builder.addAction(Notification.Action.Builder(null,"Decline",action(1)).build())
+            builder.addAction(Notification.Action.Builder(null,"Answer",action(2)).build())
+            val notice=builder.build()
+            notice.flags=notice.flags or Notification.FLAG_INSISTENT
+            manager.notify(notificationId,notice)
         }
         catch(e:RuntimeException){
             ticket=null

@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
@@ -31,6 +33,9 @@ class Voice(private val app:Context) {
     private val audioManager=app.getSystemService(AudioManager::class.java)
     private var routeOwned=false
     private var nextSwitch=0L
+    private val routeHandler=Handler(Looper.getMainLooper())
+    private val checkOutput=Runnable { call?.let { syncSpeaker(it) } }
+    private var originalGain:Float?=null
     var routeNote by mutableStateOf("")
         private set
     var stats by mutableStateOf("")
@@ -176,6 +181,8 @@ class Voice(private val app:Context) {
     fun end(){ unanswered=false;alerts.clear();if(incoming)call?.decline(Reason.Declined) else call?.terminate() }
     fun mute(){ muted=!muted; engine?.isMicEnabled=!muted }
     private fun releaseRoute(){
+        routeHandler.removeCallbacks(checkOutput)
+        restoreGain()
         if(Build.VERSION.SDK_INT>=31 && routeOwned){
             runCatching { audioManager.clearCommunicationDevice() }
         }
@@ -184,12 +191,28 @@ class Voice(private val app:Context) {
         routeNote=""
         speaker=false
     }
+    private fun restoreGain(){
+        val gain=originalGain?:return
+        engine?.playbackGainDb=gain
+        originalGain=null
+    }
     private fun syncSpeaker(current:Call){
         speaker=runCatching {
             if(Build.VERSION.SDK_INT>=31)
                 audioManager.communicationDevice?.type==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
             else current.outputAudioDevice?.type==AudioDevice.Type.Speaker
         }.getOrDefault(speaker)
+        // Leave headroom for speech peaks on the built-in loudspeaker. The
+        // earpiece, headset, Android volume and notification audio stay independent.
+        if(!speaker)restoreGain()
+        else if(originalGain==null && current.state==Call.State.StreamsRunning){
+            val core=engine?:return
+            val gain=core.playbackGainDb
+            if(gain.isFinite() && gain > -4f){
+                originalGain=gain
+                core.playbackGainDb=-4f
+            }
+        }
     }
     fun route(){
         val current=call?:return
@@ -216,6 +239,9 @@ class Voice(private val app:Context) {
         }.getOrDefault(false)
         routeNote=if(accepted)"" else "Audio output unavailable. Try again."
         syncSpeaker(current)
+        // Android may acknowledge the request before the route has changed.
+        routeHandler.removeCallbacks(checkOutput)
+        if(accepted)routeHandler.postDelayed(checkOutput,350)
     }
     fun sample(){
         val current=call?:return
