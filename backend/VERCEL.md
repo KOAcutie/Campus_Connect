@@ -4,7 +4,7 @@ This configuration covers the Next.js dashboard and HTTP API. The Windows launch
 
 ## Before connecting GitHub
 
-Keep the repository disconnected from Vercel until a deployment is wanted. Importing the repository or pushing to a connected branch can start a build. Review the local preparation branch before pushing it.
+Keep the repository disconnected from Vercel until a deployment is wanted. Importing the repository or pushing to a connected branch can start a build. The hosted storage adapter is on main.
 
 | Setting | Value |
 | --- | --- |
@@ -29,6 +29,14 @@ Asterisk still handles SIP, RTP and RTCP separately. Hosted mode disables WSL pr
 Leave CAMPUS_PBX_TOKEN unset unless enabling POST /api/pbx/calls from a trusted external importer over HTTPS. Use a new random secret of at least 32 bytes if enabling it. Avoid importing real call data until user extensions match. Before public access, configure shared rate limits for login and registration and restrict previews. The in-process concurrency limit only protects one instance.
 
 ## Verification
+
+On the configured Windows PC, run this read-only check from the backend directory. It uses the private database configuration for that process only. It verifies the five application tables, the health endpoint and anonymous access denial, then reports whether an administrator exists.
+
+```powershell
+node --env-file=data/hosted/.env.turso scripts/check-hosted.ts
+```
+
+Keep the private contents of `data/hosted` out of source control, archives and screenshots. The initial administrator credentials in `admin.json` are for the dashboard only. Save the password in a password manager and change it after sign-in. Only the server-side database variables belong in Vercel. The local USB launcher continues using SQLite.
 
 From a clean local shell in backend run `npm ci`, `npm run check`, `npm test` and `npm run build`. The tests use a temporary SQLite file and a mocked HTTPS response. No cloud account is required. After an authorized deployment, verify GET /api/health returns HTTP 200 with {"ok":1}, sign in as the first admin, create a test ticket and verify it persists after a fresh session. Check that unauthenticated GET /api/me returns 401.
 
