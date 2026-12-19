@@ -1,0 +1,71 @@
+# CampusConnect verification log
+
+Tests on 18 December 2026 used a private USB lab, Android 16, Windows Linphone and Asterisk in WSL 2. Times are local to Ulaanbaatar. Automated test calls create real PBX history entries. Keep those entries separate from human conversations when presenting results.
+
+## Recorded results
+
+### Profile and settings
+
+The disposable API test covered authenticated profile changes, invalid current passwords, duplicate email rejection, role protection, password replacement and invalidation of other API sessions. It verified the update counters for new messages and tickets. TypeScript checks and the production build passed. The Android app and test package compiled. On the connected phone, navigation from Voice desk to Profile, Edit profile, Change password and back passed without saving account changes. The API health check returned 1 and both extensions were available. Delivery of message and ticket notifications on the phone still requires a live event test.
+
+### Signal interface update
+
+On 18 December 2026 the Android app and test APK compiled. The updated app was installed on the Android 16 phone. The [device screenshot](signal-desk.png) shows extension 1001, one ready agent, the expandable dial pad and three recent calls. The on-device keypad check opened the dial pad, verified all ten digit keys and closed it back to Voice desk.
+
+During the first notification check the tester reported leaving the phone ringing, but Asterisk recorded 27 seconds answered. The reason for this discrepancy is unresolved. In the repeat check, the PBX explicitly cancelled the test channel in Ringing state. Incoming notification 100 was replaced by missed-call notification 102. The same app process remained running and no active channels remained. The test did not verify notification tap behavior or a manual decline.
+
+### Local deployment checks
+
+On 18 December 2026, the production Next.js build and Android debug build passed. The updated APK was installed on the USB phone. The launcher reused the existing Asterisk instance.
+
+| Check | Result |
+| --- | --- |
+| Backend-only lifecycle | API health returned 1 after start and restart. Shutdown released TCP 3000 and 3177. The first attempt exposed a restart race. The repeat passed after adding a wait for the old process to exit. |
+| Production launcher | All twelve checks passed, including SIP contacts 1001 and 2001. Running Start again kept the existing API process. |
+| USB recovery | The launcher restored its removed ADB reverse mapping in 21 seconds. Address matching, ambiguous adapters and conflicting mappings passed automated checks. A physical cable change with new addresses remains untested. |
+| Scope of access | Both HTTP listeners used 127.0.0.1. The phone-only rule matched the tethered address on UDP 15060, 15062 and 15063. Requests without a control token and requests with a foreign Origin returned 403. The authenticated route endpoint returned 401 when called without credentials. |
+| Remaining lifecycle checks | Starting a stopped PBX, shutting down a managed PBX and a full phone-connected restart were not tested in this session. The earlier locked-screen call test preceded the APK update. Standby is opt-in after installation. |
+
+### Call tests
+
+| Final device check | Evidence |
+| --- | --- |
+| Ten-minute USB standby | From 20:36:53 to 20:46:56 the phone was sampled about once per minute. The keyguard was showing, the screen was asleep, the service was active and 1001 was reachable at all ten checks. After 602 measured seconds the PBX originated a call and Android posted the incoming alert. The answered echo call showed 389 packets each way with zero reported loss in the sample. After hang-up the incoming notice cleared, standby remained enabled and 1001 was available. This covers USB-connected standby on this device. It does not establish overnight or battery-only operation. |
+| Transfer to Windows | Simulated student 1002 called simulated agent 2002. Asterisk accepted REFER to Windows Linphone 2001. After answer, 1002 and 2001 shared a bridge and 2002 was absent. Over the next sample Asterisk received 358 packets from 2001 and sent 279 to it using G.711 μ-law. Different directional totals alone do not measure packet loss. Both simulated endpoints counted seven RTCP reports. No active channels remained afterward. |
+
+### Other checks
+
+| Check | Observed evidence | What it establishes |
+| --- | --- | --- |
+| Android app to Windows | Extension 1001 called 2001. Asterisk logged 33 seconds answered. Received RTP counts rose from 567 to 1,203 on 1001 and 586 to 1,222 on 2001. Both samples reported zero loss. | Direct calling and media in both directions during the sample |
+| Windows to Android app | Extension 2001 called 1001. Asterisk logged four seconds answered. | Reverse call setup and teardown. The call ended before a media sample. |
+| Locked screen, initial run | At 20:27 Android rejected the independent CallStyle notification and the app crashed. The replacement uses an ordinary high-importance call notification with Answer and Decline actions. | Reproduced and corrected an Android notification failure |
+| Locked screen, corrected run | At 20:30 the phone was locked and dozing. Android posted the alert, the PBX reported Ringing then Up, and the tester confirmed clear echo. A G.711 μ-law sample showed 40 sent and 40 received with zero reported loss. Standby remained active after hang-up. | Incoming alert and audio while using local standby. The phone was unlocked during the connected call. |
+| SIP transfer to echo | Simulated 1002 called 2002. Asterisk accepted REFER to 6001. Both endpoints counted 257 matching peer RTP packets and four RTCP reports. The student counted 146 matching echo packets after transfer. A repeat returned 145. | Transfer, post-transfer media and RTCP feedback in the scripted lab |
+| API and build | Backend workflow and access checks passed in a disposable SQLite database. TypeScript type checking passed. Gradle built the app and Android test APK. The app update installed over USB. | Successful build and automated backend checks. Compiling the Android test package alone does not exercise its UI tests. |
+
+## Phase 3 · 19 December 2026
+
+| Check | Observed result |
+| --- | --- |
+| Local startup | With the managed API and Asterisk stopped, the launcher restored the local API, SQLite access, Asterisk and the USB tunnel. Both Windows 2001 and Android 2002 registered. This was a service restart. Windows stayed running and USB stayed connected. |
+| Android interface | The isolated debug copy passed six simulated call cycles, including incoming and outgoing controls. The run also covered mute, dialing and form validation. |
+| Account and support workflow | A disposable API database supported registration, sign-out, chat delivery, ticket creation, assignment, resolution and reopening. Android posted message and ticket notifications 103 and 104. Backend tests, type checking and lab network tests passed. |
+| Android echo | The tester confirmed clear echo. Asterisk sampled 1,005 RTP packets received and 1,005 sent on 2002 with G.711 μ-law and zero reported loss. |
+| Android transfer | The first attempt returned SIP 603 before answer. On retry, Android 2002 answered simulated caller 1002 and transferred to Windows 2001. Asterisk showed 1002 and 2001 in the same bridge with 2002 absent. Over seven seconds Asterisk received 361 G.711 μ-law packets from Windows and sent 308. The caller counted eight RTCP reports across the call. The test verified media flow with a generated tone. |
+| Cleanup | No active channels remained. The temporary agent API session was revoked and both test packages were removed. The regular app and its USB API mapping remained installed. |
+
+## How to repeat the checks
+
+1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.
+2. Run `.\android\check-standby.ps1 -Extension 1001` from the root to observe permissions, service state, lock screen and registration. Check again during ringing for CallNotice and after hang-up for its removal.
+3. For a live conversation, compare `wsl -d CampusConnect -- asterisk -rx "pjsip show channelstats"` twice during a call. Exchange speech in both directions. Record the actual codec and counts. Report loss only for the measured interval.
+4. For isolated transfer checks follow the [PBX instructions](../pbx/README.md#local-blind-transfer-test). The script requires spare lab extensions. Only run the Windows variant with the recipient ready to answer.
+5. In backend run `npm.cmd test` and `npm.cmd run check`. In android run `.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest`.
+
+## Remaining acceptance checks
+
+- Repeat the transfer with a human caller and confirm intelligible speech in both directions after the transfer.
+- Check launcher recovery after a Windows reboot and physical USB reconnection.
+- Separately test notification interaction without unlocking on the actual device if that behavior is required. An alert posted while locked does not demonstrate answering without unlocking.
+- Demonstrate a real conversation live for grading. Keep screenshots of the desk, call screen, packet statistics and completed history entry free of passwords, personal chats and unrelated notifications.

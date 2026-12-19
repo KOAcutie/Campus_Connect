@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="800" viewBox="0 0 1320 800" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">CampusConnect voice and application paths</title>
+<desc id="desc">The Android app connects to Asterisk through a UDP relay. Asterisk bridges the Windows agent. The app separately uses the local HTTP API over ADB reverse.</desc>
+<defs><marker id="violet" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path fill="#6245CD" d="M0 0 L6 3 L0 6 Z"/></marker><marker id="green" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path fill="#037862" d="M0 0 L6 3 L0 6 Z"/></marker><marker id="navy" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path fill="#415672" d="M0 0 L6 3 L0 6 Z"/></marker></defs>
+<rect x="0" y="0" width="1320" height="800" rx="0" fill="#EEF2FA"/>
+<rect x="0" y="0" width="1320" height="119" rx="0" fill="#152747"/>
+<text x="40" y="40" font-size="16" fill="#75E6D0" font-weight="700" text-anchor="start">CAMPUSCONNECT     /     LOCAL USB LAB</text>
+<text x="40" y="87" font-size="36" fill="white" font-weight="700" text-anchor="start">How a student reaches the IT help desk</text>
+<rect x="38" y="177" width="270" height="350" rx="18" fill="#FFFFFF"/>
+<rect x="58" y="197" width="10" height="10" rx="5" fill="#6245CD"/>
+<text x="78" y="207" font-size="14" fill="#6245CD" font-weight="700" text-anchor="start">ANDROID</text>
+<text x="58" y="243" font-size="24" fill="#142642" font-weight="700" text-anchor="start">Student phone</text>
+<text x="58" y="277" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Kotlin + Compose</text>
+<text x="58" y="303" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Linphone SDK</text>
+<text x="58" y="329" font-size="17" fill="#26374F" font-weight="400" text-anchor="start"></text>
+<text x="58" y="355" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">1001   •   Student</text>
+<text x="58" y="381" font-size="17" fill="#26374F" font-weight="400" text-anchor="start"></text>
+<text x="58" y="407" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">USB tethering for voice</text>
+<text x="58" y="433" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">ADB reverse for the API</text>
+<text x="58" y="459" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Foreground standby</text>
+<rect x="468" y="177" width="335" height="164" rx="18" fill="#FFFFFF"/>
+<rect x="488" y="197" width="10" height="10" rx="5" fill="#6245CD"/>
+<text x="508" y="207" font-size="14" fill="#6245CD" font-weight="700" text-anchor="start">WINDOWS   /   USB</text>
+<text x="488" y="243" font-size="24" fill="#142642" font-weight="700" text-anchor="start">Node.js relay</text>
+<text x="488" y="277" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">15060 SIP   ·   15062 RTP</text>
+<text x="488" y="303" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">15063 RTCP   •   UDP</text>
+<rect x="965" y="177" width="315" height="164" rx="18" fill="#FFFFFF"/>
+<rect x="985" y="197" width="10" height="10" rx="5" fill="#6245CD"/>
+<text x="1005" y="207" font-size="14" fill="#6245CD" font-weight="700" text-anchor="start">UBUNTU   /   WSL 2</text>
+<text x="985" y="243" font-size="24" fill="#142642" font-weight="700" text-anchor="start">Asterisk PJSIP</text>
+<text x="985" y="277" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">5060 SIP   •   UDP</text>
+<text x="985" y="303" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">12000–12039 RTP / RTCP</text>
+<rect x="468" y="437" width="335" height="171" rx="18" fill="#FFFFFF"/>
+<rect x="488" y="457" width="10" height="10" rx="5" fill="#037862"/>
+<text x="508" y="467" font-size="14" fill="#037862" font-weight="700" text-anchor="start">WINDOWS   /   LOCAL API</text>
+<text x="488" y="503" font-size="24" fill="#142642" font-weight="700" text-anchor="start">Next.js + SQLite</text>
+<text x="488" y="537" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Accounts, tickets and chat</text>
+<text x="488" y="563" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Queue status and call history</text>
+<rect x="965" y="437" width="315" height="171" rx="18" fill="#FFFFFF"/>
+<rect x="985" y="457" width="10" height="10" rx="5" fill="#6245CD"/>
+<text x="1005" y="467" font-size="14" fill="#6245CD" font-weight="700" text-anchor="start">WINDOWS   /   AGENT</text>
+<text x="985" y="503" font-size="24" fill="#142642" font-weight="700" text-anchor="start">Linphone desktop</text>
+<text x="985" y="537" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">2001   •   IT Support</text>
+<text x="985" y="563" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Direct SIP and audio to PBX</text>
+<path d="M318 257 L458 257" stroke="#6245CD" stroke-width="3" marker-end="url(#violet)" marker-start="url(#violet)"/>
+<path d="M813 257 L955 257" stroke="#6245CD" stroke-width="3" marker-end="url(#violet)" marker-start="url(#violet)"/>
+<path d="M1120 351 L1120 427" stroke="#6245CD" stroke-width="3" marker-end="url(#violet)" marker-start="url(#violet)"/>
+<path d="M318 491 L458 491" stroke="#037862" stroke-width="3" marker-end="url(#green)" marker-start="url(#green)"/>
+<text x="388" y="235" font-size="16" fill="#6245CD" font-weight="700" text-anchor="middle">SIP + media</text>
+<text x="884" y="235" font-size="16" fill="#6245CD" font-weight="700" text-anchor="middle">SIP + media</text>
+<text x="388" y="470" font-size="16" fill="#037862" font-weight="700" text-anchor="middle">HTTP 3000</text>
+<text x="1198" y="395" font-size="16" fill="#6245CD" font-weight="700" text-anchor="middle">SIP + media</text>
+<path d="M813 553 H884 V387 H1044 V351" fill="none" stroke="#037862" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#green)" marker-start="url(#green)"/>
+<text x="876" y="423" font-size="16" fill="#037862" font-weight="700" text-anchor="end">WSL CLI</text>
+<text x="876" y="445" font-size="16" fill="#26374F" font-weight="400" text-anchor="start"></text>
+<text x="38" y="574" font-size="18" fill="#037862" font-weight="700" text-anchor="start">Voice stays off the HTTP API.</text>
+<text x="38" y="602" font-size="17" fill="#26374F" font-weight="400" text-anchor="start">Asterisk bridges both audio streams.</text>
+<rect x="38" y="648" width="1242" height="118" rx="18" fill="#172C4B"/>
+<text x="64" y="693" font-size="21" fill="#88EBD4" font-weight="700" text-anchor="start">01   Register</text>
+<text x="64" y="731" font-size="17" fill="white" font-weight="400" text-anchor="start">SIP REGISTER authenticates each client.</text>
+<text x="479" y="693" font-size="21" fill="#88EBD4" font-weight="700" text-anchor="start">02   Talk</text>
+<text x="479" y="731" font-size="17" fill="white" font-weight="400" text-anchor="start">RTP carries audio. RTCP reports quality.</text>
+<text x="894" y="693" font-size="21" fill="#88EBD4" font-weight="700" text-anchor="start">03   End</text>
+<text x="894" y="731" font-size="17" fill="white" font-weight="400" text-anchor="start">SIP BYE closes the connected call.</text>
+</svg>

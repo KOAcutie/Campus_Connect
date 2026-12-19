@@ -1,0 +1,8 @@
+<resources>
+ <color name="signal_teal">#004C48</color>
+ <style name="SignalBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">@color/signal_teal</item>
+  <item name="android:colorAccent">@color/signal_teal</item>
+ </style>
+ <style name="Signal" parent="SignalBase"/>
+</resources>

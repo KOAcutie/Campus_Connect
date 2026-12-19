@@ -1,0 +1,27 @@
+{
+  "name": "campusconnect-api",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24.15"},
+  "scripts": {
+    "dev": "next dev --webpack -H 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1",
+    "test": "node --test test/api.test.ts",
+    "check": "tsc --noEmit",
+    "bootstrap": "node scripts/bootstrap.ts"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "~5.9.3",
+    "prettier": "^3.8.0"
+  }
+}

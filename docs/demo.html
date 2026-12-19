@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusConnect · Live VoIP demonstration</title>
+<style>
+*{box-sizing:border-box}body{background:#e7edf7;color:#152747;font:16px/1.45 "Segoe UI",Arial,sans-serif;margin:0}
+main{max-width:900px;margin:auto}section{background:white;padding:6%;margin:24px auto;box-shadow:0 8px 22px #13203d10}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1em;font-weight:600}
+header{font-size:.85em;color:#5742bc;letter-spacing:.1em;border-bottom:2px solid #dfdefb;padding-bottom:12px}
+h1,h2{letter-spacing:-.035em;line-height:1.09;margin:.6em 0 .35em}h1{font-size:2.55em}h2{font-size:2.2em}
+h3{font-size:1.18em;margin:1em 0 .4em}p{margin:.45em 0 .8em}img{width:100%;display:block;margin:1.25em 0}
+.lead{font-size:1.12em;color:#394e67}aside{border-left:4px solid #037862;padding:12px 16px;background:#edf9f6;margin:1.1em 0}
+ol{padding-left:1.6em}li{padding-left:.35em;margin:.8em 0}li::marker{color:#5c47c6;font-weight:bold}
+table{border-collapse:collapse;width:100%;font-size:.94em}th,td{padding:.65em .55em;text-align:left;vertical-align:top;border-bottom:1px solid #dce4f1}
+th{background:#eff2fc;color:#3c3893}td:first-child{font-weight:600;width:24%}
+code{font-size:.93em;overflow-wrap:anywhere}footer{color:#4e627a;font-size:.8em;border-top:1px solid #dce4f1;padding-top:1em;margin-top:1.5em}
+a{color:#4934ae} @page{size:A4;margin:15mm}
+@media print{body{font-size:10.5pt;background:white}section{padding:0;box-shadow:none;margin:0;break-after:page}section:last-child{break-after:auto}img{max-height:104mm}aside,tr,li{break-inside:avoid}footer a{display:none}}
+</style>
+</head>
+<body><main>
+<section>
+<header><span>CAMPUSCONNECT</span><span>01 / DESIGN</span></header>
+<h1>An IT help desk by voice</h1>
+<p class="lead">A student can speak to a support agent over the campus lab network, then follow up with a message or ticket. The same account provides a private phone extension.</p>
+<img src="architecture.svg" alt="Android sends SIP and media over a Windows UDP relay to Asterisk. The desktop agent connects directly to Asterisk. App data uses a separate local API tunnel.">
+<h3>Why the two connections matter</h3>
+<p>USB tethering gives the phone and computer IP addresses. The Windows relay forwards the phone’s SIP, RTP and RTCP traffic into WSL. Asterisk routes calls to extensions or the help desk queue. It stays in the media path throughout the call.</p>
+<p>ADB reverse connects the Android app to the local Next.js server. It handles accounts, voice setup, chat, tickets and history. The server reads Asterisk queue data and call records. The audio stream travels separately.</p>
+<aside><strong>Design limit.</strong> This demonstration uses a trusted USB network and unencrypted media. The relay supports one Android phone and one active voice call. The PC provides the second endpoint.</aside>
+<footer><span>Individual VoIP project · System architecture</span><a href="SETUP.md">Installation guide</a></footer>
+</section>
+<section>
+<header><span>CAMPUSCONNECT</span><span>02 / LIVE DEMO</span></header>
+<h2>Make a real call in both directions</h2>
+<p class="lead">Use the Android phone and Windows Linphone. Ask a second person to answer and choose a phrase that has not been rehearsed. Use earphones or separate rooms to prevent feedback.</p>
+<h3>Before presenting</h3>
+<p>Keep USB connected. Check the relay has enough time left. Confirm the microphone and notification permissions. In PowerShell check both registrations with <code>wsl -d CampusConnect -- asterisk -rx "pjsip show contacts"</code>. Confirm the student’s extension before dialling.</p>
+<ol>
+<li><strong>Introduce the problem.</strong> Show the student’s Voice desk and the live queue. Explain how a student can reach IT using an internal extension without a public telephone number.</li>
+<li><strong>Place a call.</strong> Dial 2001 from the phone. Show the ringing state on Windows, then answer. Have each person say a different phrase and ask the other person to repeat it.</li>
+<li><strong>Explain the audio.</strong> Show the timer, codec and packet loss on Android. Toggle mute and verify the agent stops hearing the student. Unmute and demonstrate the speaker control.</li>
+<li><strong>Show live technical evidence.</strong> Run the channel statistics command below twice, a few seconds apart while speaking. Point out the rising packet counts. End the call on Android.</li>
+<li><strong>Reverse direction.</strong> Enable background calls in Profile, press Home and lock the phone. Call 1001 from Windows if that is the displayed student extension. Expand the alert, answer and unlock if requested. Exchange speech, then end from Windows.</li>
+<li><strong>Close the support loop.</strong> Show the History entry and submit a ticket for follow-up. Explain that 6000 calls the queue and 6001 echoes audio for diagnostics.</li>
+</ol>
+<aside><strong>During the call</strong><br><code>wsl -d CampusConnect -- asterisk -rx "pjsip show channelstats"</code><br>After hang-up, use <code>core show channels count</code> in the same command to check the call has cleared.</aside>
+<footer><span>Keep credentials and personal notifications off the projector.</span><a href="TESTS.md">Test evidence</a></footer>
+</section>
+<section>
+<header><span>CAMPUSCONNECT</span><span>03 / EXPLANATION</span></header>
+<h2>Trace one conversation</h2>
+<table>
+<thead><tr><th>Technology</th><th>What happens in this project</th></tr></thead>
+<tbody>
+<tr><td>IP networking</td><td>Android sends to the PC’s USB address. The relay forwards to the private WSL address. Windows Linphone reaches that guest directly.</td></tr>
+<tr><td>SIP</td><td>REGISTER makes a phone reachable. INVITE starts the call, 180 Ringing reports progress, 200 OK accepts and ACK confirms. BYE ends an established call. A blind transfer uses REFER.</td></tr>
+<tr><td>SDP and codecs</td><td>SDP advertises media addresses, ports and audio formats. A codec encodes speech and decodes received audio. The tested G.711 μ-law format appears as PCMU or ulaw. Check the actual negotiated format on each call.</td></tr>
+<tr><td>RTP</td><td>RTP carries encoded audio with sequence numbers and timestamps. Asterisk bridges separate phone and desktop streams. Compare received and transmitted counts on both legs.</td></tr>
+<tr><td>RTCP</td><td>Control reports give feedback about media delivery, including loss and jitter. The test clients count sender or receiver reports. Individual RTP counts alone cannot establish that RTCP worked.</td></tr>
+<tr><td>Android standby</td><td>A user-started foreground service keeps the local SIP client available. A separate high-priority notification offers Answer and Decline. Android may still require an unlock.</td></tr>
+</tbody></table>
+<h3>If something goes wrong</h3>
+<p><strong>Sign-in fails.</strong> Check the API health endpoint and the ADB reverse mapping. <strong>No ringing.</strong> Verify the relay address, registration and notification permission. <strong>One-way audio.</strong> Check microphone permission, selected audio devices and RTP counters on each leg.</p>
+<aside><strong>Evidence to collect.</strong> Capture the desk, incoming alert, connected call, matching Asterisk statistics and completed history entry. Hide credentials and unrelated notifications. Demonstrate live speech to the examiner even if screenshots are available.</aside>
+<footer><span>CampusConnect · Local development build</span><a href="../README.md">Source map</a></footer>
+</section>
+<section>
+<header><span>CAMPUSCONNECT</span><span>04 / DEVICE EVIDENCE</span></header>
+<h2>From standby to a connected call</h2>
+<p>Android 16 · USB tethering · 18 December 2026</p>
+<div style="display:flex;justify-content:space-evenly;gap:6%">
+<figure style="margin:0;width:39%"><img style="max-height:138mm;object-fit:contain" src="signal-desk.png" alt="Earlier Signal Voice desk for 1001 with three recent calls"><figcaption><strong>Voice desk.</strong> The latest build places Directory beside Dial extension and updates automatically without the refresh button shown here.</figcaption></figure>
+<figure style="margin:0;width:39%"><img style="max-height:138mm;object-fit:contain" src="connected.png" alt="Connected incoming echo call at six seconds showing PCMU and zero reported packet loss"><figcaption><strong>Earlier standby test.</strong> Before the redesign, the echo call showed its timer, codec and audio controls.</figcaption></figure>
+</div>
+<aside>The phone rang after ten minutes of locked USB standby. During the answered call, Asterisk reported 389 packets in each direction with zero loss in the sample. The incoming alert cleared after hang-up.</aside>
+<footer><span>These screenshots accompany the live two-device demonstration.</span><a href="TESTS.md">Verification log</a></footer>
+</section>
+</main></body></html>
