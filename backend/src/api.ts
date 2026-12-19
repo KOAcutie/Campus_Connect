@@ -10,7 +10,7 @@ import {
   type User,
 } from "./accounts.ts";
 import { voice, voiceRoute, syncHistory, queueStatus } from "./voice.ts";
-import { database } from "./db.ts";
+import { database, hosted } from "./db.ts";
 import { setTimeout as wait } from "node:timers/promises";
 import { helpdesk, recordCall } from "./helpdesk.ts";
 
@@ -39,6 +39,23 @@ async function json(req: Request) {
     throw new ApiError(400, "Invalid JSON");
   }
 }
+// Share the budget across function instances. Keep only a short-lived digest.
+export async function limitAuth(route: string, ip: string, now = Date.now()) {
+  const db = await database();
+  const signup = route === "POST register";
+  const windowMs = signup ? 3600000 : 60000;
+  const expires = (Math.floor(now / windowMs) + 1) * windowMs;
+  const bucket = digest(JSON.stringify([route, ip, expires]));
+  const allowed = await db.prepare(
+    `INSERT INTO auth_limits VALUES(?,?,1)
+     ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1
+     WHERE attempts < ? RETURNING attempts`
+  ).get(bucket, expires, signup ? 5 : 15);
+  if (!allowed) throw new ApiError(429, "Too many attempts. Try again later.");
+  if (allowed.attempts === 1)
+    await db.prepare("DELETE FROM auth_limits WHERE expires<=?").run(now);
+}
+
 let active = 0;
 async function dispatch(req: Request) {
   const url = new URL(req.url);
@@ -48,6 +65,7 @@ async function dispatch(req: Request) {
     return db.prepare("SELECT 1 AS ok FROM (SELECT max(id) FROM users)").get();
   if (route === "POST login" || route === "POST register") {
     const data = await json(req);
+    if (hosted()) await limitAuth(route, req.headers.get("x-vercel-forwarded-for") || "unknown");
     if (active >= 2) throw new ApiError(429, "Busy, retry later");
     active++;
     try {

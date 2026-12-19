@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { handle } from "../src/api.ts";
+import { handle, limitAuth } from "../src/api.ts";
 import { importCalls, parseQueue } from "../src/voice.ts";
 import { createUser } from "../src/accounts.ts";
 import { closeDatabase, database } from "../src/db.ts";
@@ -201,4 +201,11 @@ test("help desk workflows and access boundaries", async (t) => {
   assert.ok(updates.messages>0 && updates.tickets>0);
   await (await database()).prepare("UPDATE sessions SET expires=0").run();
   await api("me", root, undefined, 401);
+  const attempts = await Promise.allSettled(Array.from({length: 6}, () =>
+    limitAuth("POST register", "192.0.2.1", 1000)));
+  assert.equal(attempts.filter(r => r.status === "fulfilled").length, 5);
+  await assert.rejects(limitAuth("POST register", "192.0.2.1", 2000), {status:429});
+  await limitAuth("POST login", "192.0.2.1", 2000);
+  await limitAuth("POST register", "192.0.2.2", 2000);
+  await limitAuth("POST register", "192.0.2.1", 3600000);
 });

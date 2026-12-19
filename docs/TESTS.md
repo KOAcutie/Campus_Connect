@@ -80,6 +80,10 @@ The tester confirmed that the speaker worked again on the third build (f308fab).
 
 If distortion returns, use headphones on Windows 2001. With Android on speaker, mute its microphone and speak into the Windows microphone. Compare the same phrase with mute off, then switch to the earpiece. Distortion with Android muted points toward the playback path. Distortion only with both microphones open suggests feedback or echo processing.
 
+## Production web checks · 19 December 2026
+
+Vercel reported deployment `dpl_ER3BK3fpJ1Nx11a3C9Lq9stT63ju` ready in Tokyo. The dashboard and API health endpoint returned 200. An anonymous profile request returned 401. The administrator signed in and retrieved the expected profile, analytics and ticket list. Logout succeeded and reusing the revoked session returned 401. Voice provisioning returned 503 as expected in hosted mode. These checks created no tickets and placed no calls.
+
 ## How to repeat the checks
 
 1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.

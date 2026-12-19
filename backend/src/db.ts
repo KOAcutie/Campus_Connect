@@ -26,6 +26,9 @@ function turso() {
   }));
 }
 const schema = `
+ CREATE TABLE IF NOT EXISTS auth_limits(
+ bucket TEXT PRIMARY KEY, expires INTEGER NOT NULL, attempts INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS authExpiry ON auth_limits(expires);
  CREATE TABLE IF NOT EXISTS users(
  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
  password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','agent','student')),

@@ -1,4 +1,8 @@
-# Preparing the CampusConnect web backend
+# CampusConnect production web backend
+
+The [production dashboard](https://campusconnect-three-neon.vercel.app/) and [health endpoint](https://campusconnect-three-neon.vercel.app/api/health) went live on 19 December 2026. The standalone project uses Node 24, the Tokyo function region and a production-only Turso connection. GitHub pushes do not update this deployment.
+
+The CLI deployment used a clean staging folder containing only the contents of backend/app, backend/src, package.json, package-lock.json, next.config.mjs and tsconfig.json. Treat that folder as the project root. Recreate it from current source for each release. Do not upload the workspace, local data or credentials.
 
 This configuration covers the Next.js dashboard and HTTP API. The Windows launcher and Android USB lab continue to use local SQLite. No lab data is copied to the hosted database. No cloud credentials belong in Git.
 
@@ -8,7 +12,7 @@ Keep the repository disconnected from Vercel until a deployment is wanted. Impor
 
 | Setting | Value |
 | --- | --- |
-| Root directory | `backend` |
+| Root directory | Staging root for CLI releases, `backend` for a future repository integration |
 | Framework | Next.js |
 | Node.js | 24.x |
 | Install command | `npm ci` |
@@ -26,7 +30,7 @@ Keep the repository disconnected from Vercel until a deployment is wanted. Impor
 
 Asterisk still handles SIP, RTP and RTCP separately. Hosted mode disables WSL provisioning, USB routing, queue polling and local CSV import. Voice setup returns HTTP 503 and the queue reports offline. Keep the existing USB setup for the live demo. Moving calls online would require a reachable PBX and a separate authenticated provisioning integration. The Android app has not been redirected to a public API.
 
-Leave CAMPUS_PBX_TOKEN unset unless enabling POST /api/pbx/calls from a trusted external importer over HTTPS. Use a new random secret of at least 32 bytes if enabling it. Avoid importing real call data until user extensions match. Before public access, configure shared rate limits for login and registration and restrict previews. The in-process concurrency limit only protects one instance.
+Leave CAMPUS_PBX_TOKEN unset unless enabling POST /api/pbx/calls from a trusted external importer over HTTPS. Use a new random secret of at least 32 bytes if enabling it. Avoid importing real call data until user extensions match. Hosted login allows 15 attempts per minute and student registration allows five per hour per client IP. Turso stores the shared counters in auth_limits. Keep previews isolated from production credentials.
 
 ## Verification
 
