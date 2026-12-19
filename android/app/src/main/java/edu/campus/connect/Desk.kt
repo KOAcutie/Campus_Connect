@@ -9,6 +9,8 @@ import java.net.URL
 fun data(vararg fields: Pair<String,Any>) = JSONObject().apply { fields.forEach { put(it.first,it.second) } }
 
 class Desk(private val sessions:SessionStore,private val voice:Voice) {
+    private val base=if(BuildConfig.ONLINE_DESK)
+        "https://campusconnect-three-neon.vercel.app/api/" else "http://127.0.0.1:3000/api/"
     private class Expired:Exception()
     private var token = ""
     var user by mutableStateOf<JSONObject?>(null)
@@ -30,6 +32,7 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
     var available by mutableStateOf(false)
     var queue by mutableStateOf<JSONObject?>(null)
     suspend fun watchQueue(){
+        if(BuildConfig.ONLINE_DESK)return
         val session=token
         if(session.isEmpty())return
         while(currentCoroutineContext().isActive && session==token){
@@ -76,10 +79,10 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
     private suspend fun request(path:String, payload:JSONObject?=null, method:String=if(payload==null)"GET" else "POST"):String {
         val session = token
         return withContext(Dispatchers.IO) {
-            val conn = URL("http://127.0.0.1:3000/api/$path").openConnection() as HttpURLConnection
+            val conn = URL(base+path).openConnection() as HttpURLConnection
             try {
                 conn.instanceFollowRedirects = false
-                conn.connectTimeout = 5000
+                conn.connectTimeout = if(BuildConfig.ONLINE_DESK)15000 else 5000
                 conn.readTimeout = 20000
                 conn.requestMethod = method
                 if(session.isNotEmpty()) conn.setRequestProperty("Authorization","Bearer $session")
@@ -106,7 +109,8 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
         catch(e:CancellationException){throw e}
         catch(e:Expired){clearSession();error="Session expired. Sign in again."}
         catch(e:IllegalArgumentException){error=e.message?:"Check your input"}
-        catch(e:Exception){error="Cannot reach CampusConnect. Check the USB API connection."}
+        catch(e:Exception){error=if(BuildConfig.ONLINE_DESK)"Cannot reach CampusConnect. Check your internet connection."
+            else "Cannot reach CampusConnect. Check the USB API connection."}
         finally {busy=false}
     }
 
@@ -137,6 +141,7 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
         refresh()
     }
     suspend fun connectVoice(){
+        if(BuildConfig.ONLINE_DESK)return
         voiceWanted=true
         val session=token
         val config=JSONObject(request("voice"))
@@ -159,7 +164,7 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
     suspend fun refresh(){
         contacts=rows("contacts")
         tickets=rows("tickets")
-        history()
+        if(!BuildConfig.ONLINE_DESK)history()
     }
     suspend fun logout(){
         try {
@@ -242,7 +247,7 @@ class Desk(private val sessions:SessionStore,private val voice:Voice) {
             try {
                 when {
                     tab==0 -> {
-                        history()
+                        if(BuildConfig.ONLINE_DESK) tickets=rows("tickets") else history()
                         val people=rows("contacts")
                         if(session==token)contacts=people
                     }

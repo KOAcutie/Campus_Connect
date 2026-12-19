@@ -2,7 +2,11 @@ plugins {
     id 'com.android.application' version '9.0.1'
     id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20'
 }
-if (project.hasProperty('isolatedUi')) {
+def onlineDesk = project.hasProperty('onlineDesk')
+if (onlineDesk && project.hasProperty('isolatedUi')) throw new GradleException('Select one app target')
+if (onlineDesk) {
+    layout.buildDirectory.set(file('build/online'))
+} else if (project.hasProperty('isolatedUi')) {
     layout.buildDirectory.set(file('build/isolated'))
 }
 android {
@@ -10,6 +14,10 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = 'edu.campus.connect'
+        if (onlineDesk) applicationIdSuffix = '.online'
+        manifestPlaceholders = [appLabel: onlineDesk ? 'CampusConnect Online' : 'CampusConnect',
+                                networkPolicy: onlineDesk ? '@xml/online_network' : '@xml/network']
+        buildConfigField 'boolean', 'ONLINE_DESK', onlineDesk.toString()
         if (project.hasProperty('isolatedUi')) applicationIdSuffix = '.uitest'
         minSdk = 28
         targetSdk = 36
@@ -18,7 +26,7 @@ android {
         testInstrumentationRunner = 'edu.campus.connect.CallScreenTest'
         ndk { abiFilters 'arm64-v8a' }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     packaging { jniLibs { keepDebugSymbols += '**/*.so' } }
 }
 dependencies {

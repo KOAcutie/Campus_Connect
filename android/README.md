@@ -37,6 +37,21 @@ Sign in with your campus email and password. Show reveals the password until you
 
 Incoming calls show the caller name or extension when available. Use the red Decline or lime Answer button. During a connected call the timer and audio statistics appear below the caller. Mute and Speaker highlight when active. Tap Unmute or Earpiece to switch back. The red End call button remains below the controls. Eligible agents can still transfer a call after confirming the destination.
 
+### CampusConnect Online
+
+The optional online app uses the [hosted help desk](https://campusconnect-three-neon.vercel.app/) over HTTPS. Install it alongside the USB app. Its Android package, sign-in session and server accounts are separate. It does not copy lab accounts, messages or passwords to the hosted database.
+
+From the android folder, build and install the online target with the following commands.
+
+```powershell
+.\gradlew.bat -PonlineDesk :app:assembleDebug
+adb -d install -r app/build/online/outputs/apk/debug/app-debug.apk
+```
+
+Open **CampusConnect Online** and register a student account or sign in with an existing hosted account. Use Tickets to submit a request and Messages to contact staff. Administrators can manage the same records in the web dashboard. Use Profile to manage the account and enable foreground notifications. These require the app to be open. No Firebase service is configured.
+
+Keep using **CampusConnect** for calls, the live queue, standby and local call history. The online app does not register a second SIP endpoint or depend on a USB API tunnel. To rebuild the local app, omit the onlineDesk flag.
+
 ### Call audio
 
 Allow notifications and keep the Incoming calls channel audible. CampusConnect requests the phone's default ringtone and respects Android's silent mode and Do Not Disturb. For an incoming call, adjust ring volume in Android settings. During a connected call, tap Speaker or Earpiece and use the phone's volume buttons to adjust that output. The app does not raise the system volume.

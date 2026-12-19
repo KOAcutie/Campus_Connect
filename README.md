@@ -1,5 +1,7 @@
 # CampusConnect
 
+The [online dashboard](https://campusconnect-three-neon.vercel.app/) and [CampusConnect Online for Android](android/README.md#campusconnect-online) share hosted accounts, messages and tickets. The separate USB app below provides voice calls. Each app has its own login and data.
+
 CampusConnect is a local IT help desk for students and support staff. The native Android app makes and receives SIP calls, shows queue status, exchanges messages and tracks tickets. The Windows desktop runs the web dashboard and a Linphone agent endpoint. Asterisk bridges calls inside a dedicated WSL 2 guest.
 
 On the configured PC, enable USB tethering and double-click **Start CampusConnect.bat**. Approve the temporary phone-only rule in Windows. Check the [local control panel](http://127.0.0.1:3177/) and [admin dashboard](http://127.0.0.1:3000/). End calls and run **Stop CampusConnect.bat** to finish. See [launcher instructions](docs/LAUNCHER.md) for first setup, recovery and service ownership.

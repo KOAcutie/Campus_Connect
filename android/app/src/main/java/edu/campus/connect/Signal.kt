@@ -33,6 +33,30 @@ val signalDark=darkColorScheme(
     outlineVariant=Color(0xFF31524F),surfaceContainer=Color(0xFF123230),surfaceContainerHigh=Color(0xFF203F3C))
 
 @Composable
+fun OnlineDesk(d:Desk,messages:()->Unit,tickets:()->Unit){
+    val color=MaterialTheme.colorScheme
+    val active=d.tickets.filter{it.optString("status")!="resolved"}
+    Heading("Online help desk")
+    Column(Modifier.fillMaxWidth().background(ink,RoundedCornerShape(24.dp)).padding(22.dp),
+        verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Text("ACTIVE TICKETS",color=lime,fontSize=12.sp,letterSpacing=1.sp,fontWeight=FontWeight.Bold)
+        Text(active.size.toString(),color=cream,fontSize=44.sp,fontWeight=FontWeight.Bold)
+        Text(active.firstOrNull()?.optString("subject")?:"No requests waiting for a response.",
+            color=cream,maxLines=2,overflow=TextOverflow.Ellipsis)
+        Button(tickets,colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=ink)){
+            Text("View tickets")
+        }
+    }
+    OutlinedButton(messages,Modifier.fillMaxWidth().heightIn(min=54.dp)){
+        Icon(Icons.Default.Email,null)
+        Spacer(Modifier.width(10.dp))
+        Text("Open messages")
+    }
+    Text("Voice calls",fontWeight=FontWeight.Bold,color=color.onSurface)
+    Caption("Use the CampusConnect USB app for voice calls. This app shares messages and tickets with the online dashboard.")
+}
+
+@Composable
 fun VoiceDesk(d:Desk,v:Voice,ext:String,call:(String)->Unit,retry:()->Unit,history:()->Unit){
     val color=MaterialTheme.colorScheme
     var dial by remember { mutableStateOf(false) }

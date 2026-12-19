@@ -84,6 +84,12 @@ If distortion returns, use headphones on Windows 2001. With Android on speaker, 
 
 Vercel reported deployment `dpl_ER3BK3fpJ1Nx11a3C9Lq9stT63ju` ready in Tokyo. The dashboard and API health endpoint returned 200. An anonymous profile request returned 401. The administrator signed in and retrieved the expected profile, analytics and ticket list. Logout succeeded and reusing the revoked session returned 401. Voice provisioning returned 503 as expected in hosted mode. These checks created no tickets and placed no calls.
 
+## Android and dashboard synchronization · 19 December 2026
+
+The online Android build installed as `edu.campus.connect.online` alongside the USB calling app. An Android instrumentation test registered Demo Student through the production HTTPS API and created one ticket titled “Demo: Android dashboard sync”. After the test package was removed, the online app restored the student session on cold start and displayed the ticket.
+
+A separate browser session signed in to the production admin dashboard. Tickets displayed the same subject and People displayed Demo Student. The administrator signed out after verification. The student and ticket remain available for the demonstration. No voice calls, Firebase notifications or message exchanges were tested during this check.
+
 ## How to repeat the checks
 
 1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.

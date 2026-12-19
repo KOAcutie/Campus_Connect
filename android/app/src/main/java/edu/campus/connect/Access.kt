@@ -59,9 +59,10 @@ fun Access(d:Desk,task:(suspend ()->Unit)->Unit){
             Text("CampusConnect",fontWeight=FontWeight.Bold,fontSize=21.sp,letterSpacing=(-.6).sp)
         }
         Spacer(Modifier.height(if(signup)2.dp else 18.dp))
-        Text(if(signup)"Student sign-up" else "Welcome back",fontSize=36.sp,lineHeight=40.sp,
+        Text(if(signup)"Student sign-up" else if(BuildConfig.ONLINE_DESK)"Online help desk" else "Welcome back",fontSize=36.sp,lineHeight=40.sp,
             fontFamily=FontFamily.Serif,fontWeight=FontWeight.Bold,letterSpacing=(-1).sp)
-        Text(if(signup)"Create your account to get a campus extension." else "Sign in to call IT, send messages and track your tickets.",
+        Text(if(BuildConfig.ONLINE_DESK)"Use your online account for messages and tickets. USB lab accounts are separate."
+            else if(signup)"Create your account to get a campus extension." else "Sign in to call IT, send messages and track your tickets.",
             color=c.onSurfaceVariant,fontSize=15.sp,lineHeight=21.sp)
         val shape=RoundedCornerShape(16.dp)
         if(signup){

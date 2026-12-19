@@ -150,7 +150,7 @@ private fun Long.shortTime()=when(day()){
                 Text(name,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
                 Caption("Ext. $ext")
             }
-            IconButton({call(ext)},enabled=voice.ready){Icon(Icons.Default.Call,"Call $ext")}
+                if(!BuildConfig.ONLINE_DESK)IconButton({call(ext)},enabled=voice.ready){Icon(Icons.Default.Call,"Call $ext")}
         }
         HorizontalDivider(color=colors.outlineVariant)
         Box(Modifier.weight(1f).fillMaxWidth()){

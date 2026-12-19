@@ -107,7 +107,7 @@ import org.json.JSONObject
         Rule()
         Entry("Change password",action={success="";page="Change password";d.error=""})
     }
-    Group("Voice"){
+    if(!BuildConfig.ONLINE_DESK)Group("Voice"){
         Entry("SIP extension $ext",v.status){
             TextButton({task{if(v.ready)d.disconnectVoice() else d.connectVoice()}},enabled=!d.busy&&!v.active){
                 Text(if(v.ready)"Disconnect" else "Reconnect")
@@ -124,31 +124,31 @@ import org.json.JSONObject
         }
     }
     Group("Notifications"){
-        Entry("Call alerts",if(alerts)"Incoming calls enabled" else "Incoming calls blocked",settings)
+        if(!BuildConfig.ONLINE_DESK)Entry("Call alerts",if(alerts)"Incoming calls enabled" else "Incoming calls blocked",settings)
         for(type in listOf("messages","tickets")){
             Rule()
             var on by remember(id,type){mutableStateOf(v.alerts.subscribed(id,type))}
             Entry(if(type=="messages")"New messages" else "Ticket updates"){
                 Switch(on,{value->
-                    if(value&&!notifications)settings()
+                    if(value&&!notifications)requestAlerts()
                     else{v.alerts.subscribe(id,type,value);on=value}
                 })
             }
         }
-        Caption("Checks for updates while the app is open or in call standby. Manage sounds and permissions in Android settings.")
+        Caption(if(BuildConfig.ONLINE_DESK)"Checks for updates while this app is open." else "Checks for updates while the app is open or in call standby. Manage sounds and permissions in Android settings.")
         TextButton(settings){Text("Android notification settings")}
     }
     Group("Appearance"){
         Entry("Dark mode"){Switch(night,theme)}
     }
     Group("About"){
-        Entry("CampusConnect","IT help desk  ·  Local USB network"){Caption("v$version")}
+        Entry("CampusConnect",if(BuildConfig.ONLINE_DESK)"Online help desk" else "IT help desk  ·  Local USB network"){Caption("v$version")}
     }
     OutlinedButton({signingOut=true},Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=!d.busy){
         Text("Sign out",color=c.error,fontWeight=FontWeight.Bold)
     }
     if(signingOut)AlertDialog(onDismissRequest={signingOut=false},title={Text("Sign out?")},
-        text={Text("This phone will disconnect from voice and stop receiving updates.")},
+        text={Text(if(BuildConfig.ONLINE_DESK)"This app will stop receiving updates." else "This phone will disconnect from voice and stop receiving updates.")},
         confirmButton={TextButton({signingOut=false;task{d.logout()}}){Text("Sign out",color=c.error)}},
         dismissButton={TextButton({signingOut=false}){Text("Cancel")}})
 }

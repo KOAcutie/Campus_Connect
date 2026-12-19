@@ -189,7 +189,7 @@ private fun Campus(d:Desk,v:Voice){
             }
             val inChat=user!=null && tab==1 && chat!=null && !v.active
             LaunchedEffect(user,tab,v.active,visible){
-                if(visible&&user!=null&&(tab==0||v.active))d.watchQueue()
+                if(!BuildConfig.ONLINE_DESK&&visible&&user!=null&&(tab==0||v.active))d.watchQueue()
             }
             LaunchedEffect(user,tab,chat,v.active,visible){
                 if(visible&&user!=null&&!v.active) d.listen(tab,chat?.getInt("id"))
@@ -201,7 +201,7 @@ private fun Campus(d:Desk,v:Voice){
                     Brand()
                     Spacer(Modifier.weight(1f))
                     if(tab==0){
-                        Text("Ext. "+user.getString("extension"),Modifier.background(palette.surfaceVariant,CircleShape)
+                        Text(if(BuildConfig.ONLINE_DESK)"Online" else "Ext. "+user.getString("extension"),Modifier.background(palette.surfaceVariant,CircleShape)
                             .padding(horizontal=12.dp,vertical=7.dp),fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=palette.onSurfaceVariant)
                     }
                 }
@@ -230,6 +230,7 @@ private fun Campus(d:Desk,v:Voice){
                 }else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal=18.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     when {
+                        tab==0 && BuildConfig.ONLINE_DESK->OnlineDesk(d,{tab=1},{tab=2})
                         tab==0->VoiceDesk(d,v,user.getString("extension"),::call,{task{d.connectVoice()}},{tab=3})
                         else->{
                             val settings={
@@ -245,7 +246,7 @@ private fun Campus(d:Desk,v:Voice){
                     }
                 }
                 if(user!=null&&!v.active&&!inChat)NavigationBar(containerColor=palette.surface){
-                    tabs.forEachIndexed{i,t->NavigationBarItem(tab==i,{tab=i;chat=null;d.error=""},
+                    tabs.forEachIndexed{i,t->if(!BuildConfig.ONLINE_DESK||i!=3)NavigationBarItem(tab==i,{tab=i;chat=null;d.error=""},
                         icon={Icon(icons[i],t)},label={Text(t,fontSize=10.sp,maxLines=1)})}
                 }
             }

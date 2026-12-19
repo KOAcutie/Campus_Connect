@@ -13,11 +13,13 @@ class CallScreenTest : Instrumentation() {
     private var lab=false
     private var workflow=false
     private var agentSession=false
+    private var onlineDemo=false
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         lab=arguments?.getString("lab")=="1"
         workflow=arguments?.getString("workflow")=="1"
         agentSession=arguments?.getString("agentSession")=="1"
+        onlineDemo=arguments?.getString("onlineDemo")=="1"
         start()
     }
 
@@ -66,6 +68,34 @@ class CallScreenTest : Instrumentation() {
             }
             val activity = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+            if(onlineDemo){
+                check(BuildConfig.ONLINE_DESK && targetContext.packageName=="edu.campus.connect.online")
+                val file=targetContext.filesDir.resolve("online-demo.json")
+                val input=try{JSONObject(file.readText())}finally{file.delete()}
+                val student=(activity.application as CampusApplication).desk
+                val email="demo.student@campus.test"
+                val subject="Demo: Android dashboard sync"
+                runBlocking(Dispatchers.Main){
+                    if(SessionStore(targetContext).load()!=null)student.restore()
+                    else {
+                        val password=input.getString("password")
+                        try{student.login(email,password)}
+                        catch(e:IllegalArgumentException){
+                            if(e.message!="Invalid credentials")throw e
+                            student.login(email,password,"Demo Student")
+                        }
+                    }
+                    check(student.user?.getString("email")==email)
+                    if(student.tickets.none{it.optString("subject")==subject})
+                        student.submit(subject,"Sample support request created by CampusConnect Online on Android.")
+                    check(student.tickets.count{it.optString("subject")==subject}==1)
+                    check(!student.recovering)
+                }
+                check(targetContext.getSharedPreferences("campus",0).edit().putBoolean("demoChecked",true).commit())
+                result.putString("result","PASS: Online student and ticket")
+                finish(Activity.RESULT_OK,result)
+                return
+            }
             if(workflow){
                 verifyWorkflow(activity)
                 result.putString("result","PASS: Android live chat, ticket assignment, resolution and reopening")
