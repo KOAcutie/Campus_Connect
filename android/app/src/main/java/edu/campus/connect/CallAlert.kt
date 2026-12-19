@@ -3,12 +3,19 @@ package edu.campus.connect
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.provider.Settings
 import java.util.UUID
 
 /** Alerts for calls arriving while this process still holds a SIP registration. */
 class CallAlert(private val app:Context) {
     private val manager=app.getSystemService(NotificationManager::class.java)
-    private val channel="incoming-calls"
+    // Channel sounds are immutable once created. Respect a user's previous
+    // silent, blocked or customized channel instead of overriding their choice.
+    private val channel=manager.getNotificationChannel("incoming-calls")?.takeIf {
+        it.importance<NotificationManager.IMPORTANCE_HIGH ||
+            it.sound!=Settings.System.DEFAULT_NOTIFICATION_URI
+    }?.id ?: "incoming-ringtone-v2"
     private val notificationId=100
     private var ticket:String?=null
     private val prefs=app.getSharedPreferences("desk-alerts",0)
@@ -45,12 +52,16 @@ class CallAlert(private val app:Context) {
     init {
         for(type in types.keys)manager.createNotificationChannel(NotificationChannel(type,
             type.replaceFirstChar{it.uppercase()},NotificationManager.IMPORTANCE_DEFAULT))
+        if(manager.getNotificationChannel(channel)==null)
         manager.createNotificationChannel(NotificationChannel(channel,"Incoming calls",
             NotificationManager.IMPORTANCE_HIGH).apply {
             description="Incoming CampusConnect voice calls"
             lockscreenVisibility=Notification.VISIBILITY_PRIVATE
+            setSound(Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         })
-        clear()
+        clear(force=true)
         manager.createNotificationChannel(NotificationChannel("missed-calls","Missed calls",
             NotificationManager.IMPORTANCE_DEFAULT))
     }
@@ -65,7 +76,9 @@ class CallAlert(private val app:Context) {
 
     fun enabled()=manager.areNotificationsEnabled() && manager.getNotificationChannel(channel)?.importance!=NotificationManager.IMPORTANCE_NONE
     fun show(extension:String){
-        if(!enabled()||ticket!=null)return
+        if(ticket!=null)return
+        try {
+        if(!enabled())return
         ticket=UUID.randomUUID().toString()
         val builder=Notification.Builder(app,channel)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
@@ -80,7 +93,10 @@ class CallAlert(private val app:Context) {
         // Android can reject CallStyle on this independent incoming alert.
         builder.addAction(Notification.Action.Builder(null,"Decline",action(1)).build())
         builder.addAction(Notification.Action.Builder(null,"Answer",action(2)).build())
-        try { manager.notify(notificationId,builder.build()) }
+        val notice=builder.build()
+        notice.flags=notice.flags or Notification.FLAG_INSISTENT
+        manager.notify(notificationId,notice)
+        }
         catch(e:RuntimeException){
             ticket=null
             android.util.Log.w("CallAlert","Incoming notification rejected: "+e.javaClass.simpleName)
@@ -108,8 +124,10 @@ class CallAlert(private val app:Context) {
         if(ticket==null || intent.getStringExtra("call")!=ticket)return 0
         return intent.getIntExtra("choice",0)
     }
-    fun clear(){
+    fun clear(force:Boolean=false){
+        if(ticket==null && !force)return
         ticket=null
-        manager.cancel(notificationId)
+        try { manager.cancel(notificationId) }
+        catch(e:RuntimeException){android.util.Log.w("CallAlert","Unable to clear incoming alert",e)}
     }
 }

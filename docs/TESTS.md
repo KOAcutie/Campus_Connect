@@ -68,6 +68,12 @@ The rehearsal used the regular CampusConnect Android app on extension 1001 and W
 | Hang-up | Asterisk reported zero active calls and channels. The launcher reported ready for another test. |
 | Monitor and network tests | Five checks passed under `node --test lab/demo.test.mjs lab/network.test.mjs`. These include mismatched bridges, agent departure, bidirectional counter growth, USB subnet selection and tunnel mappings. |
 
+### Android audio retest · 19 December
+
+During the earlier incoming calls, Android logged repeated AudioTrack playback callback errors. The updated build delegates ringing to Android's call notification channel. Android 12 and newer select the communication device directly. Earlier versions retain the Linphone device selector.
+
+On Android 16, the test call to 1001 posted notification 100 on the system ringtone channel. Android logged speaker selection, earpiece selection and release of the route. The same app process remained running, the incoming alert cleared and Asterisk returned to zero active calls. A sample recorded 1,267 G.711 μ-law packets each way with zero reported loss. The earlier repeated AudioTrack errors did not appear in the app log during this test. Packet counts and routing logs alone cannot establish clarity or loudness.
+
 ## How to repeat the checks
 
 1. Use the [setup guide](SETUP.md). Keep Asterisk running and confirm the correct accounts are registered before a physical call.

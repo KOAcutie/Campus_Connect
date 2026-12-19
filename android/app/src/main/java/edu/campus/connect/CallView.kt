@@ -63,6 +63,7 @@ private val hangup=Color(0xFFBD3447)
             if(connected){
                 Text(v.elapsed,fontSize=29.sp,fontFamily=FontFamily.Monospace,color=c.primary)
                 if(v.stats.isNotBlank())Caption(v.stats)
+                if(v.routeNote.isNotBlank())Caption(v.routeNote)
             }
             if(user.getString("role")!="student" && v.phase=="Connected"){
                 var selected by remember(v.peer){mutableStateOf("")}

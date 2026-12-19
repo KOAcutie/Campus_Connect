@@ -37,6 +37,12 @@ Sign in with your campus email and password. Show reveals the password until you
 
 Incoming calls show the caller name or extension when available. Use the red Decline or lime Answer button. During a connected call the timer and audio statistics appear below the caller. Mute and Speaker highlight when active. Tap Unmute or Earpiece to switch back. The red End call button remains below the controls. Eligible agents can still transfer a call after confirming the destination.
 
+### Call audio
+
+Allow notifications and keep the Incoming calls channel audible. CampusConnect requests the phone's default ringtone and respects Android's silent mode and Do Not Disturb. For an incoming call, adjust ring volume in Android settings. During a connected call, tap Speaker or Earpiece and use the phone's volume buttons to adjust that output. The app does not raise the system volume.
+
+To check the two outputs separately, call 6001. Speak briefly on the earpiece, hold the phone away from your ear and switch to Speaker, then switch back. The echo extension intentionally repeats your voice. For a conversation with Windows 2001, use a headset on the PC or separate the devices to avoid acoustic feedback.
+
 ### Optional isolated screen test
 
 Use a USB-authorized, unlocked test phone. From the android directory, build a temporary copy with its own application ID. These steps exercise the interface using a simulated caller. They do not measure audio.

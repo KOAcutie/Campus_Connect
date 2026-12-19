@@ -1,6 +1,10 @@
 package edu.campus.connect
 
 import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
+import android.os.SystemClock
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -23,6 +27,12 @@ class Voice(private val app:Context) {
     var incoming by mutableStateOf(false)
     var muted by mutableStateOf(false)
     var speaker by mutableStateOf(false)
+        private set
+    private val audioManager=app.getSystemService(AudioManager::class.java)
+    private var routeOwned=false
+    private var nextSwitch=0L
+    var routeNote by mutableStateOf("")
+        private set
     var stats by mutableStateOf("")
     var elapsed by mutableStateOf("00:00")
         private set
@@ -54,16 +64,17 @@ class Voice(private val app:Context) {
         }
 
         override fun onCallStateChanged(core:Core,current:Call,state:Call.State,message:String){
-            if(state==Call.State.Released)return
+            if(core!==engine || state==Call.State.Released)return
             if(call!=null && current!==call){
                 if(state==Call.State.IncomingReceived)current.decline(Reason.Busy)
                 return
             }
             if(state==Call.State.End || state==Call.State.Error){
+                alerts.clear()
+                releaseRoute()
                 if(unanswered)alerts.missed(peer)
                 unanswered=false
                 elapsed="00:00"
-                alerts.clear()
                 transferring=false; transferNote=""
                 call=null; peer=""; phase=""; incoming=false; muted=false; speaker=false; stats=""
                 core.isMicEnabled=true
@@ -107,6 +118,11 @@ class Voice(private val app:Context) {
             core.isVideoCaptureEnabled=false
             core.isVideoDisplayEnabled=false
             core.maxCalls=1
+            // Android's incoming notification owns the only ringtone player.
+            core.disableCallRinging(true)
+            core.isEchoCancellationEnabled=true
+            core.isNoiseSuppressionEnabled=true
+            core.isAudioAdaptiveJittcompEnabled=true
             core.transports=core.transports.apply { udpPort=-1; tcpPort=0; tlsPort=0 }
             core.audioPayloadTypes.forEach { it.enable(it.mimeType in listOf("PCMU","PCMA","opus","telephone-event")) }
             core.start()
@@ -134,7 +150,16 @@ class Voice(private val app:Context) {
         params.isVideoEnabled=false
         if(core.inviteAddressWithParams(address,params)==null)status="Call could not start"
     }
-    fun answer(){ unanswered=false;call?.accept() }
+    fun answer(){
+        val current=call?:return
+        if(!incoming)return
+        alerts.clear()
+        unanswered=false
+        if(current.accept()!=0 && incoming && current===call){
+            unanswered=true
+            alerts.show(peer)
+        }
+    }
     fun transfer(extension:String){
         val current=call?:return
         val target=engine?.defaultAccount?.params?.identityAddress?.clone()?:return
@@ -148,16 +173,53 @@ class Voice(private val app:Context) {
             transferNote="Transfer could not start"
         }
     }
-    fun end(){ unanswered=false;if(incoming)call?.decline(Reason.Declined) else call?.terminate() }
+    fun end(){ unanswered=false;alerts.clear();if(incoming)call?.decline(Reason.Declined) else call?.terminate() }
     fun mute(){ muted=!muted; engine?.isMicEnabled=!muted }
+    private fun releaseRoute(){
+        if(Build.VERSION.SDK_INT>=31 && routeOwned){
+            runCatching { audioManager.clearCommunicationDevice() }
+        }
+        routeOwned=false
+        nextSwitch=0L
+        routeNote=""
+        speaker=false
+    }
+    private fun syncSpeaker(current:Call){
+        speaker=runCatching {
+            if(Build.VERSION.SDK_INT>=31)
+                audioManager.communicationDevice?.type==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            else current.outputAudioDevice?.type==AudioDevice.Type.Speaker
+        }.getOrDefault(speaker)
+    }
     fun route(){
-        val kind=if(speaker)AudioDevice.Type.Earpiece else AudioDevice.Type.Speaker
-        val device=engine?.audioDevices?.firstOrNull{it.type==kind}?:return
-        call?.outputAudioDevice=device
-        speaker=!speaker
+        val current=call?:return
+        val now=SystemClock.elapsedRealtime()
+        if(current.state!=Call.State.StreamsRunning || now<nextSwitch)return
+        nextSwitch=now+750
+        syncSpeaker(current)
+        val enable=!speaker
+        val accepted=runCatching {
+            if(Build.VERSION.SDK_INT>=31){
+                // Switch the communication path without recreating the SDK audio stream.
+                val kind=if(enable)AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                val output=audioManager.availableCommunicationDevices.firstOrNull{it.type==kind}
+                    ?:return@runCatching false
+                audioManager.setCommunicationDevice(output).also { if(it)routeOwned=true }
+            }else{
+                val kind=if(enable)AudioDevice.Type.Speaker else AudioDevice.Type.Earpiece
+                val device=engine?.audioDevices?.firstOrNull{
+                    it.type==kind && it.hasCapability(AudioDevice.Capabilities.CapabilityPlay)
+                }?:return@runCatching false
+                current.outputAudioDevice=device
+                true
+            }
+        }.getOrDefault(false)
+        routeNote=if(accepted)"" else "Audio output unavailable. Try again."
+        syncSpeaker(current)
     }
     fun sample(){
         val current=call?:return
+        syncSpeaker(current)
         val audio=current.audioStats
         val codec=current.currentParams?.usedAudioPayloadType?.mimeType?:"Audio"
         val seconds=current.duration.coerceAtLeast(0)
@@ -181,6 +243,7 @@ class Voice(private val app:Context) {
         } finally { if(engine===core)close() }
     }
     fun close(keepStandby:Boolean=false){
+        releaseRoute()
         unanswered=false
         serverAddress=null
         elapsed="00:00"
