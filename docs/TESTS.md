@@ -76,7 +76,9 @@ On Android 16, the test call to 1001 posted notification 100 on the system ringt
 
 The tester confirmed the new ringtone was clear and loud enough. The speaker still sounded rushed or crackly. A second build capped application playback gain at −4 dB on the built-in speaker. The tester reported very faint or missing sound even though Android logged the speaker selection. The third build removes the cap, selects the Linphone output device as well as the Android communication route, and directs hardware volume keys to the call while connected.
 
-For the next check use headphones on Windows 2001. With Android on speaker, mute its microphone and speak into the Windows microphone. Compare the same phrase with mute off, then switch to the earpiece. Distortion with Android muted points toward the playback path. Distortion only with both microphones open suggests feedback or echo processing.
+The tester confirmed that the speaker worked again on the third build (f308fab). The installed APK matched the local build. No additional RTP sample was captured for that listening check.
+
+If distortion returns, use headphones on Windows 2001. With Android on speaker, mute its microphone and speak into the Windows microphone. Compare the same phrase with mute off, then switch to the earpiece. Distortion with Android muted points toward the playback path. Distortion only with both microphones open suggests feedback or echo processing.
 
 ## How to repeat the checks
 
