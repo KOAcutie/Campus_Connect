@@ -56,7 +56,15 @@ class MainActivity:ComponentActivity(){
         campus.screens++
         desk=campus.desk
         handleAction(intent)
-        setContent { Campus(desk,voice) }
+        setContent {
+            val connected=voice.phase=="Connected"
+            DisposableEffect(connected){
+                val previous=volumeControlStream
+                if(connected)volumeControlStream=android.media.AudioManager.STREAM_VOICE_CALL
+                onDispose { if(connected)volumeControlStream=previous }
+            }
+            Campus(desk,voice)
+        }
     }
     override fun onDestroy(){
         super.onDestroy()

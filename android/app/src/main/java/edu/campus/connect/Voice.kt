@@ -34,8 +34,8 @@ class Voice(private val app:Context) {
     private var routeOwned=false
     private var nextSwitch=0L
     private val routeHandler=Handler(Looper.getMainLooper())
-    private val checkOutput=Runnable { call?.let { syncSpeaker(it) } }
-    private var originalGain:Float?=null
+    private var requestedSpeaker:Boolean?=null
+    private val checkOutput=Runnable { verifyOutput() }
     var routeNote by mutableStateOf("")
         private set
     var stats by mutableStateOf("")
@@ -125,6 +125,7 @@ class Voice(private val app:Context) {
             core.maxCalls=1
             // Android's incoming notification owns the only ringtone player.
             core.disableCallRinging(true)
+            core.playbackGainDb=0f
             core.isEchoCancellationEnabled=true
             core.isNoiseSuppressionEnabled=true
             core.isAudioAdaptiveJittcompEnabled=true
@@ -182,7 +183,7 @@ class Voice(private val app:Context) {
     fun mute(){ muted=!muted; engine?.isMicEnabled=!muted }
     private fun releaseRoute(){
         routeHandler.removeCallbacks(checkOutput)
-        restoreGain()
+        requestedSpeaker=null
         if(Build.VERSION.SDK_INT>=31 && routeOwned){
             runCatching { audioManager.clearCommunicationDevice() }
         }
@@ -191,28 +192,22 @@ class Voice(private val app:Context) {
         routeNote=""
         speaker=false
     }
-    private fun restoreGain(){
-        val gain=originalGain?:return
-        engine?.playbackGainDb=gain
-        originalGain=null
-    }
     private fun syncSpeaker(current:Call){
         speaker=runCatching {
             if(Build.VERSION.SDK_INT>=31)
                 audioManager.communicationDevice?.type==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
             else current.outputAudioDevice?.type==AudioDevice.Type.Speaker
         }.getOrDefault(speaker)
-        // Leave headroom for speech peaks on the built-in loudspeaker. The
-        // earpiece, headset, Android volume and notification audio stay independent.
-        if(!speaker)restoreGain()
-        else if(originalGain==null && current.state==Call.State.StreamsRunning){
-            val core=engine?:return
-            val gain=core.playbackGainDb
-            if(gain.isFinite() && gain > -4f){
-                originalGain=gain
-                core.playbackGainDb=-4f
-            }
-        }
+    }
+    private fun verifyOutput(){
+        val current=call?:return
+        val expected=requestedSpeaker?:return
+        requestedSpeaker=null
+        if(current.state!=Call.State.StreamsRunning)return
+        syncSpeaker(current)
+        val device=current.outputAudioDevice
+        android.util.Log.i("CampusAudio","speaker=$speaker sdk=${device?.type} driver=${device?.driverName} muted=${current.speakerMuted} mode=${audioManager.mode}")
+        routeNote=if(speaker!=expected)"Audio output unavailable. Try again." else ""
     }
     fun route(){
         val current=call?:return
@@ -221,27 +216,28 @@ class Voice(private val app:Context) {
         nextSwitch=now+750
         syncSpeaker(current)
         val enable=!speaker
-        val accepted=runCatching {
-            if(Build.VERSION.SDK_INT>=31){
-                // Switch the communication path without recreating the SDK audio stream.
-                val kind=if(enable)AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-                val output=audioManager.availableCommunicationDevices.firstOrNull{it.type==kind}
-                    ?:return@runCatching false
-                audioManager.setCommunicationDevice(output).also { if(it)routeOwned=true }
-            }else{
-                val kind=if(enable)AudioDevice.Type.Speaker else AudioDevice.Type.Earpiece
-                val device=engine?.audioDevices?.firstOrNull{
-                    it.type==kind && it.hasCapability(AudioDevice.Capabilities.CapabilityPlay)
-                }?:return@runCatching false
-                current.outputAudioDevice=device
-                true
+        val target=if(enable)AudioDevice.Type.Speaker else AudioDevice.Type.Earpiece
+        val driver=current.outputAudioDevice?.driverName
+        // Keep the SDK's playback device and Android's communication route aligned.
+        runCatching {
+            val outputs=engine?.extendedAudioDevices.orEmpty().filter{
+                it.type==target && it.hasCapability(AudioDevice.Capabilities.CapabilityPlay)
             }
-        }.getOrDefault(false)
-        routeNote=if(accepted)"" else "Audio output unavailable. Try again."
+            val output=outputs.firstOrNull{it.driverName==driver} ?: outputs.firstOrNull()
+            if(output!=null)current.outputAudioDevice=output
+            if(current.speakerMuted)current.speakerMuted=false
+        }.onFailure { android.util.Log.w("CampusAudio","SDK route failed",it) }
+        if(Build.VERSION.SDK_INT>=31)runCatching {
+            val type=if(enable)AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            val output=audioManager.availableCommunicationDevices.firstOrNull{it.type==type}
+            if(output!=null && audioManager.setCommunicationDevice(output))routeOwned=true
+        }.onFailure { android.util.Log.w("CampusAudio","Android route failed",it) }
+        routeNote=""
+        requestedSpeaker=enable
         syncSpeaker(current)
         // Android may acknowledge the request before the route has changed.
         routeHandler.removeCallbacks(checkOutput)
-        if(accepted)routeHandler.postDelayed(checkOutput,350)
+        routeHandler.postDelayed(checkOutput,650)
     }
     fun sample(){
         val current=call?:return

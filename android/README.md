@@ -43,6 +43,8 @@ Allow notifications and keep the Incoming calls channel audible. CampusConnect r
 
 To check the two outputs separately, call 6001. Speak briefly on the earpiece, hold the phone away from your ear and switch to Speaker, then switch back. The echo extension intentionally repeats your voice. For a conversation with Windows 2001, use a headset on the PC or separate the devices to avoid acoustic feedback.
 
+While Speaker is active, the button reads **Earpiece** so you can switch back. Android can remember separate volume levels for these outputs. To adjust the speaker, use the hardware keys after switching and while the call is connected. Mute controls the microphone only.
+
 ### Optional isolated screen test
 
 Use a USB-authorized, unlocked test phone. From the android directory, build a temporary copy with its own application ID. These steps exercise the interface using a simulated caller. They do not measure audio.

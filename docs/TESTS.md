@@ -74,7 +74,7 @@ During the earlier incoming calls, Android logged repeated AudioTrack playback c
 
 On Android 16, the test call to 1001 posted notification 100 on the system ringtone channel. Android logged speaker selection, earpiece selection and release of the route. The same app process remained running, the incoming alert cleared and Asterisk returned to zero active calls. A sample recorded 1,267 G.711 μ-law packets each way with zero reported loss. The earlier repeated AudioTrack errors did not appear in the app log during this test. Packet counts and routing logs alone cannot establish clarity or loudness.
 
-The tester confirmed the new ringtone was clear and loud enough. The speaker still sounded rushed or crackly. A second build caps application playback gain at −4 dB on the built-in speaker and restores the original gain on exit. It built and installed successfully. Speaker clarity on that build still needs a listening test.
+The tester confirmed the new ringtone was clear and loud enough. The speaker still sounded rushed or crackly. A second build capped application playback gain at −4 dB on the built-in speaker. The tester reported very faint or missing sound even though Android logged the speaker selection. The third build removes the cap, selects the Linphone output device as well as the Android communication route, and directs hardware volume keys to the call while connected.
 
 For the next check use headphones on Windows 2001. With Android on speaker, mute its microphone and speak into the Windows microphone. Compare the same phrase with mute off, then switch to the earpiece. Distortion with Android muted points toward the playback path. Distortion only with both microphones open suggests feedback or echo processing.
 
